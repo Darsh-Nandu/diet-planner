@@ -607,3 +607,41 @@ def test_no_chilli_from_profile_to_shopping(client, svc, more):
         assert not any(i["unwanted"] for d in o.json()["days"] for x in d["meals"] for i in x["items"])
     client.put("/profile", json={**BASE, "diet": "vegan", "max_spice": 2, **more})
     assert any("chilli" in x["name"].lower() for x in client.get("/dishes/dal_tadka").json()["ingredients"])  # others keep theirs
+
+
+def test_one_visitor_cannot_try_many_accounts(client, monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, "visitor_limit", main.Throttle(5, 900))
+    guess = lambda i, **k: client.post("/auth/login", json={"email": f"p{i}@example.test", "password": "a wrong guess"}, **k).status_code  # noqa: E731
+    assert [guess(i) for i in range(6)] == [401] * 5 + [429]
+    assert client.post("/auth/reset", json={"token": "x" * 30, "password": "correct horse 2"}).status_code == 429
+    assert guess(9, headers={"X-Forwarded-For": "203.0.113.9"}) == 429  # a header anyone can send does not make a new visitor
+    assert client.get("/profile").status_code != 429  # people who are signed in are not affected
+
+
+def test_one_visitor_cannot_make_many_accounts(client, monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, "join_limit", main.Throttle(2, 3600))
+    join = lambda i: client.post("/auth/register", json={"email": f"n{i}@example.test", "password": "correct horse 1", "consent_health_data": True, "over_18": True}).status_code  # noqa: E731
+    assert [join(i) for i in range(3)] == [201, 201, 429]
+
+
+def test_a_visitor_is_one_address_or_one_ipv6_home():
+    from types import SimpleNamespace as N
+
+    from app.main import visitor
+    who = lambda h: visitor(N(client=N(host=h)))  # noqa: E731
+    assert who("2001:db8:1:2::5") == who("2001:db8:1:2:ffff::9") != who("2001:db8:1:3::5") and who("192.0.2.1") != who("192.0.2.2")
+
+
+def test_a_large_request_is_refused_even_when_it_hides_its_size(client):
+    small = b'{"rice": 500}'
+    assert client.put("/pantry", content=iter([small[:5], small[5:]]), headers={"Content-Type": "application/json"}).json() == {"rice": 500}
+    sent = []
+
+    def endless():
+        for _ in range(100):
+            sent.append(1)
+            yield b"0" * 50_000
+    assert client.put("/pantry", content=endless(), headers={"Content-Type": "application/json"}).status_code == 413
+    assert client.get("/pantry").json() == {"rice": 500}

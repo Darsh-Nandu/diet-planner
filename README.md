@@ -270,7 +270,7 @@ flowchart LR
   and shopping list all follow.
 - **Two devices, one plan.** Every plan has a version, so an old tab cannot overwrite newer changes.
 
-[docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) lists what happens in 28 awkward cases, and [docs/RESEARCH.md](docs/RESEARCH.md) the
+[docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) lists what happens in 30 awkward cases, and [docs/RESEARCH.md](docs/RESEARCH.md) the
 sources behind the rules.
 
 ### Privacy and security
@@ -313,7 +313,8 @@ It works on your own computer today. These things are missing before strangers s
 - Photo reading needs a test on many real Indian kitchens.
 - Password reset needs a mail service. Fill in the mail settings below.
 - ICMR-NIN has to allow its tables in a product, and someone must check India's DPDP rules and the line to medical devices.
-- With more than one server process, sign-in limits have to move to a shared proxy.
+- With more than one server process, sign-in limits have to move to a shared proxy. Behind any proxy, start uvicorn with
+  `--proxy-headers`, or all visitors share one limit.
 
 ## Reference
 
@@ -410,7 +411,7 @@ uv run python -m app.prices prices.csv
 | Work on the page with test data | `npm --prefix web run demo` |
 | Work on the page with your own server | `npm --prefix web run dev` |
 
-There are 241 server tests and 31 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
+There are 245 server tests and 31 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
 messages, encryption, undo, password resets and plans for randomly made people, each checked rule by rule. The page tests fail if
 a dish or ingredient has no drawing. GitHub runs them on every push, except the one that
 needs the downloaded photo model.

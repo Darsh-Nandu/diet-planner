@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -77,6 +78,49 @@ class Throttle:
             self.hits[key] = [*h, now]
 
 
+def visitor(req: Request) -> str:
+    """Who is asking, by address. One home with IPv6 has a whole /64, so that counts as one. Behind a proxy, uvicorn must be told to trust
+    it (--proxy-headers), or everyone looks like the proxy."""
+    host = req.client.host if req.client else "?"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
+
+
+class BodyLimit:
+    """Refuses a request that is too large, also when it does not say its size: then it is read here first, up to the limit."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        photo = scope["path"].endswith("/pantry/photo")  # that one counts for itself while it reads
+        said = dict(scope["headers"]).get(b"content-length")
+        too_large = fail(413, "too_large", "That request is too large.")
+        if said is not None:
+            if not said.isdigit() or int(said) > (MAX_PHOTO if photo else MAX_BODY):
+                return await too_large(scope, receive, send)
+        elif not photo:
+            parts, size, more = [], 0, True
+            while more:
+                m = await receive()
+                parts.append(m)
+                size += len(m.get("body", b""))
+                more = m["type"] == "http.request" and m.get("more_body", False)
+                if size > MAX_BODY:
+                    return await too_large(scope, receive, send)
+            rest = iter(parts)
+            later = receive
+
+            async def receive():
+                return next(rest, None) or await later()
+        await self.app(scope, receive, send)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     mail.check()
@@ -87,6 +131,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Diet planner", version="0.1.0", lifespan=lifespan)
 login_limit, reset_limit, plan_limit = Throttle(10, 900), Throttle(3, 900), Throttle(int(os.getenv("PLANS_PER_10_MIN", "40")), 600)
+visitor_limit, join_limit = Throttle(60, 900), Throttle(20, 3600)  # for one address, whatever emails it tries. A campus can share one.
 photo_limit, finder = Throttle(20, 600), vision.Finder()
 
 
@@ -133,11 +178,12 @@ async def _any(req: Request, e: Exception):
 
 @app.middleware("http")
 async def _guard(req: Request, call_next):
-    if int(req.headers.get("content-length") or 0) > (MAX_PHOTO if req.url.path.endswith("/pantry/photo") else MAX_BODY):
-        return fail(413, "too_large", "That request is too large.")
     r: Response = await call_next(req)
     r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
     return r
+
+
+app.add_middleware(BodyLimit)
 
 
 def svc(req: Request) -> Service:
@@ -175,12 +221,14 @@ def ready(s: S):
 
 # --- account and privacy ---
 @app.post("/auth/register", status_code=201)
-def register(b: Register, s: S):
+def register(b: Register, s: S, req: Request):
+    visitor_limit.check(visitor(req))
     if not b.over_18:
         raise Problem(422, "under_18", "This planner is for adults aged 18 and over.")
     if not b.consent_health_data:
         raise Problem(422, "consent", "We need your consent to store health details before you can use the planner.")
     login_limit.check("reg:" + b.email.lower())
+    join_limit.check(visitor(req))
     try:
         uid = s.store.register(b.email, b.password, {"health_data": True, "version": CONSENT_VERSION, "at": time.time()})
     except Conflict:
@@ -189,7 +237,8 @@ def register(b: Register, s: S):
 
 
 @app.post("/auth/login")
-def login(b: Login, s: S):
+def login(b: Login, s: S, req: Request):
+    visitor_limit.check(visitor(req))
     login_limit.check(b.email.lower())
     uid = s.store.login(b.email, b.password)
     if not uid:
@@ -209,10 +258,11 @@ def _send_reset(store: Store, email: str):
 
 
 @app.post("/auth/forgot", status_code=202)
-def forgot(b: Forgot, s: S, later: BackgroundTasks):
+def forgot(b: Forgot, s: S, later: BackgroundTasks, req: Request):
     """Answers the same, and as fast, whether or not the account exists: everything that differs happens after the answer."""
     if not mail.ready():
         raise Problem(503, "mail_off", "We can't send emails right now, so a password can't be reset.")
+    visitor_limit.check(visitor(req))
     email = b.email.strip()
     reset_limit.check(email.lower())
     later.add_task(_send_reset, s.store, email)
@@ -220,7 +270,8 @@ def forgot(b: Forgot, s: S, later: BackgroundTasks):
 
 
 @app.post("/auth/reset")
-def reset(b: Reset, s: S):
+def reset(b: Reset, s: S, req: Request):
+    visitor_limit.check(visitor(req))
     uid = s.store.finish_reset(b.token, b.password)
     if not uid:
         raise Problem(410, "link_used", "This link has expired or was already used. Please ask for a new one.")

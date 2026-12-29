@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import secrets
+import threading
 import time
 import uuid
 from contextlib import contextmanager
@@ -63,6 +64,7 @@ idem = sa.Table("idempotency", meta, sa.Column("user_id", sa.String(36), primary
                 sa.Column("request_hash", sa.String(64)), sa.Column("blob", sa.LargeBinary), sa.Column("ts", sa.Float))
 resets = sa.Table("resets", meta, sa.Column("token_hash", sa.String(64), primary_key=True),
                   sa.Column("user_id", sa.String(36), index=True), sa.Column("expires", sa.Float))
+_HASHING = threading.BoundedSemaphore(2)  # each check takes 32 MB, so a crowd at the door must not fill the memory
 OWNED = (sessions, resets, docs, history, feedback, idem)
 
 
@@ -101,7 +103,8 @@ class Store:
 
     @staticmethod
     def _pw(password: str, salt: bytes) -> bytes:
-        return hashlib.scrypt(password.encode(), salt=salt, n=2 ** 15, r=8, p=1, maxmem=2 ** 26)
+        with _HASHING:
+            return hashlib.scrypt(password.encode(), salt=salt, n=2 ** 15, r=8, p=1, maxmem=2 ** 26)
 
     def register(self, email: str, password: str, consent: dict) -> str:
         uid, salt = str(uuid.uuid4()), secrets.token_bytes(16)

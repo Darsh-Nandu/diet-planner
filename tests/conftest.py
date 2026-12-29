@@ -48,6 +48,8 @@ def client(svc):
     main.app.state.svc = svc
     main.login_limit.hits.clear()
     main.reset_limit.hits.clear()
+    main.visitor_limit.hits.clear()
+    main.join_limit.hits.clear()
     with TestClient(main.app, raise_server_exceptions=False) as c:
         r = c.post("/auth/register", json={"email": "a@example.test", "password": "correct horse 1", "consent_health_data": True, "over_18": True})
         c.headers["Authorization"] = "Bearer " + r.json()["token"]
