@@ -155,7 +155,14 @@ button.cell:hover { background: rgb(255 255 255 / 0.32); }
 [data-theme="dark"] button.cell:hover { background: rgb(255 255 255 / 0.06); }
 button.cell:focus-visible { outline-offset: -3px; z-index: 2; }
 .cell[aria-expanded="true"] { background: var(--paper) !important; color: var(--ink); }
+/* Chrome stretches a meal to its row through this 1px. Firefox takes 1px literally, so the meal may only ask for a least height,
+   and its square carries the colour. */
 .week[data-across] tr[data-row] td { height: 1px; }
+.week[data-across] .cell { height: auto; min-height: 100%; }
+.week[data-across] td:has(> button.cell:hover) { background-color: rgb(255 255 255 / 0.32); }
+[data-theme="dark"] .week[data-across] td:has(> button.cell:hover) { background-color: rgb(255 255 255 / 0.06); }
+.week[data-across] button.cell:hover { background: none; }
+.week[data-across] tr[data-row] > td:has(> .cell[aria-expanded="true"]) { background: var(--paper); }
 .cell-plate { position: relative; display: block; width: max-content; margin: 0 0 9px -8px; transition: transform 0.35s var(--ease); }
 button.cell:hover .cell-plate { transform: translateY(-4px); }
 .cell-text { transition: opacity 0.3s; } .cell[aria-busy="true"] .cell-text { opacity: 0.4; }
