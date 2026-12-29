@@ -412,7 +412,8 @@ uv run python -m app.prices prices.csv
 
 There are 241 server tests and 31 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
 messages, encryption, undo, password resets and plans for randomly made people, each checked rule by rule. The page tests fail if
-a dish or ingredient has no drawing. GitHub runs all of them on every push.
+a dish or ingredient has no drawing. GitHub runs them on every push, except the one that
+needs the downloaded photo model.
 
 ## Data and credits
 
