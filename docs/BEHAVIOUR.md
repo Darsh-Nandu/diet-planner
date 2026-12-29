@@ -15,6 +15,11 @@ Every row is something the app has to get right without help. Most have a test i
 | New allergy after a plan was made | Old dishes are blocked on view, even in locked meals |
 | A meal is marked as eaten | What it used, for the whole household, comes out of the pantry, never below zero. Things without an amount stay. Undo puts it back |
 | Food is added to the pantry through chat | Undo takes it out again, unless the user changed that amount since |
+| Someone tells the chat about an allergy | It is saved at once, with an undo. An allergy to a food outside our list is saved as "leave out", and an unknown food is named and not guessed |
+| Someone asks the chat to remove an allergy, condition or medicine | Not done. The chat points to the profile page |
+| The chat model claims something the person never wrote | Not saved |
+| Something was changed after the chat saved it | Undo is refused, so newer changes are never lost |
+| Someone tells the chat about a condition that stops plans | It is saved, the reply says why plans stop, and undo is offered |
 | The newest weight, logged or in the profile, reaches the goal or the healthy range | Weight loss stops. Targets, new plans and edits all use the newest weight, and an older weight-loss plan says it no longer suits |
 | No root vegetables | Ginger, and a little carrot among other vegetables, are left out of dishes, their cost and the shopping list. Dishes built on a root, onion or garlic are never planned |
 | No chilli heat | Mild dishes are cooked without their chilli, in the recipe, cost and shopping list. Medium and hot dishes, and mild ones with a ready spice mix, are never planned |
@@ -24,7 +29,7 @@ Every row is something the app has to get right without help. Most have a test i
 | Requirements clash | Names the cause, the smallest fix found, and whether it is proven |
 | Solver slow, crashed or wrong | Backup planner, same final check; otherwise the old plan is kept |
 | Taste model file missing or out of date | Works from dish tags only; `/ready` shows it |
-| Chat model down or returns nonsense | Ignored; pattern rules and direct edits still work |
+| Chat model down, out of free messages, or returns nonsense | Ignored; pattern rules and direct edits still work, and a plainly stated allergy is still saved |
 | Double click, two devices, retries | One plan is made; stale edits get "reload" |
 | Photo is damaged, too large, or not a photo | Clear message, nothing saved |
 | Photo model missing or busy | The button is hidden, or "try again in a minute". Tapping things in still works |

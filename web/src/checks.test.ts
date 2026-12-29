@@ -13,7 +13,7 @@ import { forPack, LEAST, MOST, packs, perKilo } from "./prices";
 import { saidEaten } from "./ui/Used";
 import { slotAt, stageOf, stepOf, upNext, whereNow } from "./path";
 import { carry, clearBlocked, clearUnwanted, toStart, touched, type PlanState } from "./plan";
-import { Offer, type Proposal } from "./ui/Chat";
+import { Answer, type Reply } from "./ui/Chat";
 
 const rows = readFileSync(new URL("../../data/seed/dishes.txt", import.meta.url), "utf8").split("\n").filter((l) => l && !l.startsWith("#") && l.split("|").length > 8).map((l) => l.split("|"));
 
@@ -139,18 +139,23 @@ describe("edits", () => {
 });
 
 describe("chat", () => {
-  const state = { plan: { days: [] }, busy: new Set() } as unknown as PlanState;
-  const show = (p: Partial<Proposal>) => renderToStaticMarkup(createElement(Offer, { state, onClose: () => {}, offer:
-    { id: 1, said: "", reply: "The reply.", source: "rules", summary: ["Leave out Brinjal"], edits: [{ op: "exclude", ingredient: "brinjal" }], missed: [], ...p } }));
+  const state = { plan: { days: [] }, busy: new Set(), phase: "ready" } as unknown as PlanState, none = { undo: async () => {}, end: () => {}, setOpen: () => {} };
+  const show = (p: Partial<Reply>, over?: string) => renderToStaticMarkup(createElement(Answer, { state, last: true, chat: none, turn: { id: 1, said: "", over, got:
+    { reply: "The reply.", source: "model", done: [], undo: null, summary: ["Leave out Brinjal"], edits: [{ op: "exclude", ingredient: "brinjal" }], missed: [], dishes: [], link: null, ...p } } }));
   it("shows every part it could not use, before the button that says yes", () => {
     const page = show({ missed: ["zucchini", "less oil"] });
     for (const m of ["zucchini", "less oil"]) expect(page.indexOf(`<q>${m}</q>`)).toBeGreaterThan(0);
     expect(page.indexOf("less oil")).toBeLessThan(page.indexOf("Make this change"));
     expect(show({})).not.toContain("could not use");
   });
-  it("never hides safety advice behind a list of changes", () => {
-    expect(show({ source: "safety" })).toContain("The reply.");
-    expect(show({ source: "safety", edits: [], summary: [] })).toContain("The reply.");
+  it("says that meals have not changed, until someone says yes", () => {
+    expect(show({})).toContain("have not changed yet");
+    expect(show({}, "Left as it was.")).not.toContain("Make this change");
+  });
+  it("offers undo for what it saved, and never hides the words around it", () => {
+    const page = show({ done: ["Added milk to your allergies"], undo: "abcdefgh", edits: [], summary: [] });
+    for (const x of ["Added milk to your allergies", "The reply.", "Undo"]) expect(page).toContain(x);
+    expect(show({ undo: "abcdefgh", edits: [], summary: [] }, "Undone.")).not.toContain("</svg> Undo");
   });
 });
 

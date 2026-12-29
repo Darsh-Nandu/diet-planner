@@ -1,7 +1,7 @@
 """Hand-written English and Hinglish edit requests. Written by the developer, so real users will be messier.
 
-python -m ml.eval_chat            pattern rules only
-OLLAMA_MODEL=qwen3.5:4b python -m ml.eval_chat --model     the model alone, on every message
+These are the pattern rules, used when the smart chat is off: python -m ml.eval_chat
+The smart chat has its own test in ml/eval_assistant.py.
 """
 import json
 import sys
@@ -50,15 +50,15 @@ def matches(got, want):
 
 def main():
     from app.catalogue import Catalogue
-    from app.chat import Matcher, parse, parse_llm
-    mt, model = Matcher(Catalogue()), "--model" in sys.argv
+    from app.chat import Matcher, parse
+    mt = Matcher(Catalogue())
     part = next((a.split("=")[1] for a in sys.argv if a.startswith("--part=")), "0/1").split("/")
     ok = wrong = 0
     misses, times = [], []
     cases = CASES[int(part[0])::int(part[1])]
     for text, want in cases:
         t = time.time()
-        got = [e.model_dump() for e in (parse_llm(text, mt, 0, 7, 0) or [])] if model else parse(text, mt, SETTINGS, 0, 7)["edits"]
+        got = parse(text, mt, SETTINGS, 0, 7)["edits"]
         times.append(time.time() - t)
         good = matches(got, want)
         ok += good
@@ -70,7 +70,7 @@ def main():
     for m in misses:
         print("  MISS", *m)
     if "--save" in sys.argv:
-        Path("data/models/chat_metrics" + ("_model" if model else "") + ".json").write_text(json.dumps(out | {"misses": [m[0] for m in misses]}, indent=1))
+        Path("data/models/chat_metrics.json").write_text(json.dumps(out | {"misses": [m[0] for m in misses]}, indent=1))
 
 
 if __name__ == "__main__":

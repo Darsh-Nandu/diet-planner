@@ -9,7 +9,7 @@ from statistics import median
 
 from app import planner as pl
 from app.catalogue import PRICE_SPREAD, Catalogue
-from app.chat import EDITS, Matcher, parse
+from app.chat import EDITS, Matcher
 from app.prices import apply_snapshot
 from app.safety import Decision, assess, avoided_allergens, bmi
 from app.schemas import PlanSettings, Profile
@@ -600,12 +600,6 @@ class Service:
         if bmi(cur) < 18.5:
             out["alerts"].append("Your weight is under the healthy range, so we do not plan weight loss. Please consider seeing a doctor.")
         return out
-
-    def chat(self, uid: str, pid: str, text: str) -> dict:
-        doc, v = self.plan(uid, pid)
-        got = parse(text, self.match, doc["settings"], date.fromisoformat(doc["start"]).weekday(), doc["settings"]["days"], self.today_index(doc))
-        self.count(f"chat_{got['source']}_{'ok' if got['edits'] else 'none'}")
-        return got | {"plan_version": v, "applied": False, "summary": [self.describe(e, doc) for e in got["edits"]]}
 
     def describe(self, e: dict, doc: dict) -> str:
         nm = lambda k: self.cat.ingredients[k].name if k in self.cat.ingredients else k  # noqa: E731

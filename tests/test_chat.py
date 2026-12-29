@@ -1,9 +1,6 @@
-import json
-
-import httpx
 import pytest
 
-from app.chat import Matcher, parse, parse_llm
+from app.chat import Matcher, parse
 from ml.eval_chat import CASES, SETTINGS, matches
 
 
@@ -26,36 +23,6 @@ def test_rules_accuracy_and_no_wrong_edits(mt):
 def test_unsafe_requests_change_nothing(mt, text):
     r = parse(text, mt, SETTINGS, 0, 7)
     assert r["edits"] == [] and r["source"] == "safety"
-
-
-def fake(monkeypatch, content=None, status=200, exc=None):
-    monkeypatch.setenv("OLLAMA_MODEL", "x")
-
-    def h(req):
-        if exc:
-            raise exc
-        body = json.loads(req.content)
-        assert set(json.dumps(body["messages"])) and "allerg" not in body["messages"][1]["content"]
-        return httpx.Response(status, json={"message": {"content": content}})
-    return httpx.Client(transport=httpx.MockTransport(h))
-
-
-@pytest.mark.parametrize("content", ["not json", "{}", '{"edits":[{"op":"set_allergies"}]}', '{"edits":[{"op":"swap","day":99,"slot":"dinner"}]}',
-                                     '{"edits":[{"op":"exclude","ingredient":"plutonium"}]}', '{"edits":[{"op":"set","setting":"budget_per_day","value":1e9}]}',
-                                     '{"edits":[{"op":"swap","day":1}]}', '{"edits":"x"}'])
-def test_bad_model_output_is_dropped(mt, monkeypatch, content):
-    assert parse_llm("hmm", mt, 0, 7, 0, fake(monkeypatch, content)) is None
-
-
-def test_model_down_or_slow_still_answers(mt, monkeypatch):
-    for c in (fake(monkeypatch, status=500), fake(monkeypatch, exc=httpx.ReadTimeout("slow"))):
-        r = parse("blorp the frobnicator", mt, SETTINGS, 0, 7, client=c)
-        assert r["edits"] == [] and "not sure" in r["reply"]
-
-
-def test_good_model_output_is_used(mt, monkeypatch):
-    c = fake(monkeypatch, '{"edits":[{"op":"exclude","ingredient":"baingan","day":0}]}')
-    assert parse("blorp", mt, SETTINGS, 0, 7, client=c)["edits"] == [{"op": "exclude", "ingredient": "brinjal"}]
 
 
 def ops(r):

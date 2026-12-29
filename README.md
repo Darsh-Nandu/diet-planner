@@ -33,7 +33,8 @@ rules**: allergies, diet, calories, protein, time and money all go into a solver
 **names what clashes and the smallest change that fixes it**, instead of handing you a bad plan.
 
 No language model decides what you eat. The solver, the nutrition targets and the safety rules are plain code that can
-be read and tested. You can try the live copy, or run all of it on your own computer.
+be read and tested. The chat can use a language model to understand you, but only to read: plain code checks and applies
+what it understood. You can try the live copy, or run all of it on your own computer.
 
 > [!IMPORTANT]
 > This is a student project, not medical advice. The 178 dishes were drafted by AI and **no cook or dietitian has
@@ -208,17 +209,24 @@ Indian dishes you rated".
 Pre-training on Food.com ratings was built, tested and **left out**. Its gain came almost only from average Western
 taste. [docs/MODELS.md](docs/MODELS.md) has the numbers.
 
-### 6. Changes by message
+### 6. A chat that remembers what you tell it
 
-Patterns, not a language model, turn a message into typed edits. You confirm before anything happens, and parts it could not
-use are given back to you.
+"Ask" is on every page. You can write in English, Hindi or a mix.
 
-| You type | What it offers to do |
+| You type | What happens |
 |:--|:--|
-| no brinjal and budget 90 | Leave out Brinjal (baingan). Set the budget to Rs 90 per person per day. |
-| I have 2 kg rice and 500g spinach | Use rice (2000 g) and spinach (500 g) from home |
-| aaj dinner badal do | Swap today's dinner |
-| lock friday lunch | Keep Friday lunch as it is |
+| btw I'm allergic to peanuts | Saved to your allergies at once. Planned meals with peanuts are blocked, and one button replaces them |
+| I hate karela, and I have 2 kg atta | Both are saved, with one Undo |
+| no brinjal this week and budget 90 | Both changes are shown. Your meals change only after you say yes |
+| what can I cook with paneer? | Real dishes from the list that fit your profile |
+
+A language model turns the message into actions from a fixed list. Then plain code takes over:
+
+- A fact is saved only if the words the model points to are really in your messages.
+- It can add an allergy, a health condition or a medicine. It can **never remove one**.
+- Foods it does not know are named, not guessed. It never says that a food is safe.
+- Messages about self-harm or starving are answered by the app and never sent out.
+- If the model is off, slow or out of free messages, simple patterns answer. They still save a plainly stated allergy.
 
 It knows common requests in English and Hinglish, not free conversation.
 
@@ -244,7 +252,9 @@ flowchart LR
     service --> safety[safety.py<br>targets.py]
     service --> planner[planner.py<br>OR-Tools]
     service --> taste[taste.py]
-    service --> chat[chat.py]
+    api --> assistant[assistant.py<br>smart chat]
+    assistant --> service
+    assistant --> chat[chat.py<br>patterns]
     planner --> catalogue[catalogue.py<br>dishes, nutrition, prices]
     service --> store[store.py<br>AES-GCM] --> db[(SQLite)]
     api --> vision[vision.py<br>ONNX Runtime]
@@ -280,7 +290,9 @@ sources behind the rules.
 - **Encryption:** profile, plans, kitchen, prices and weights are encrypted with AES-256-GCM before they reach the database.
   Dish ratings are stored without encryption, under a random user id. Emails are stored only as a keyed hash.
 - **Your data is yours:** export it or delete the account from the settings page.
-- **What leaves your computer:** if you run it yourself, nothing, unless you connect a chat model on another machine.
+- **What leaves your computer:** if you run it yourself, nothing, unless you connect a chat model. Then the app asks each person
+  first. After a yes, it sends their chat messages with the planned meals, kitchen list, diet and unwanted foods, but never the
+  email or the health answers saved in the profile. Health details typed into the chat are part of the message.
 - **Logs** never hold health data, and errors never repeat the value you typed.
 
 ### Project layout
@@ -292,7 +304,8 @@ app/
   planner.py      the solver, the second check, clashes, the backup planner
   catalogue.py    dishes, nutrition, allergens and costs
   taste.py        what one person likes
-  chat.py         messages to edits
+  assistant.py    the smart chat: what it may save, propose and say
+  chat.py         the simple chat, by patterns
   vision.py       ingredients in a photo
   service.py      plans, edits, kitchen and shopping list
   store.py        encryption, accounts, undo, export, deletion
@@ -332,7 +345,9 @@ All are optional on your own computer. Set them in the environment.
 | `DATABASE_URL` | `sqlite:///data/diet.db` | Where data is kept. PostgreSQL is untested. |
 | `SOLVER_SECONDS` | `6` | Time for each planned week |
 | `SOLVER_WORKERS` | `6` | Threads for the solver |
-| `OLLAMA_MODEL` | Off | A local chat model for messages the patterns miss. It tested poorly. |
+| `CHAT_API_KEY` | Off | Turns the smart chat on. A free key from [Groq](https://console.groq.com/keys) works |
+| `CHAT_API_URL`, `CHAT_MODEL` | Groq, `openai/gpt-oss-120b` | Any service with an OpenAI-style API, also Ollama on your own computer or a [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) gateway. The live copy uses a gateway limited to Groq and Cloudflare |
+| `CHAT_PROVIDER` | `Groq` | The company names people see when they are asked. A new name means everyone is asked again |
 
 <details>
 <summary><b>HTTP API</b></summary>
@@ -351,7 +366,8 @@ same API is under `/api` and its docs are hidden.
 | `POST /plans`, `GET /plans`, `GET /plans/{id}` | Make, list and read plans |
 | `POST /plans/{id}/edits` | Swap, lock, mark as eaten, change settings, undo |
 | `GET /plans/{id}/swaps` | Other dishes that fit |
-| `POST /plans/{id}/chat` | Turn a message into edits, without applying them |
+| `POST /chat`, `POST /chat/undo` | Save what a message says, propose changes to meals, or take it back |
+| `GET /chat/smart`, `PUT /chat/smart` | Whether messages may go to the language model |
 | `GET /plans/{id}/shopping-list` | One list for the household |
 | `GET /ingredients`, `GET /dishes/{id}`, `GET /recommendations` | Food |
 | `POST /feedback`, `GET /taste`, `DELETE /taste` | Ratings, what was learned, forget it |
@@ -410,8 +426,8 @@ uv run python -m app.prices prices.csv
 | Work on the page with test data | `npm --prefix web run demo` |
 | Work on the page with your own server | `npm --prefix web run dev` |
 
-There are 233 server tests and 31 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
-messages, encryption, undo and plans for randomly made people, each checked rule by rule. The page tests fail if
+There are 259 server tests and 32 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
+messages (also with a language model that misbehaves), encryption, undo and plans for randomly made people, each checked rule by rule. The page tests fail if
 a dish or ingredient has no drawing. GitHub runs them on every push, except the one that
 needs the downloaded photo model.
 

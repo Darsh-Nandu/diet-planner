@@ -9,7 +9,7 @@ import { Adjust } from "../ui/Adjust";
 import { remember, useRemembered } from "../remember";
 import { go, useRoute } from "../route";
 import { Quiet } from "../ui/bits";
-import { Ask, Offer, type Proposal } from "../ui/Chat";
+import { Ask } from "../ui/Chat";
 import { Glide } from "../ui/Meal";
 import { usualTime } from "../ui/NewPlan";
 import { Next } from "../ui/Path";
@@ -18,13 +18,13 @@ import { useMedia } from "../ui/useMedia";
 import { Laying, Week } from "../ui/Week";
 import { NoPlan } from "./Shopping";
 
-type Panel = "adjust" | "chat" | null;
+type Panel = "adjust" | null;
 
 export function Meals() {
   const { state } = useHome(), { plan, phase } = state, route = useRoute(), here = route.page === "meals", stage = useStage(plan);
   const wide = useMedia("(min-width: 1080px)"), phone = useMedia("(max-width: 639px)");
   const [open, setOpen] = useState<Spot | null>(null), [spot, setSpot] = useState<Spot | null>(null), [week, setWeek] = useState(0), [panel, setPanel] = useState<Panel>(null);
-  const [offer, setOffer] = useState<Proposal | null>(null), seen = useRef<string | null>(null);
+  const seen = useRef<string | null>(null);
   const step = plan ? squareStep(Math.max(plan.settings.budget_per_day ?? 0, ...plan.days.map((d) => d.cost.high)), 16) : 10;
   const now = plan ? Math.max(0, plan.days.findIndex((d) => d.date === today())) : 0;
   useEffect(() => { // a different plan starts at today, with nothing open
@@ -52,8 +52,7 @@ export function Meals() {
   const check = stage === "check", halted = clearBlocked(plan).can.length > 0, late = check && phone;
   const tools = (
     <>
-      <Tools state={state} panel={panel} setPanel={(p) => { setPanel(p); if (p) state.setClash(null); }}><Ask state={state} onOffer={(o) => { setOffer(o); setPanel("chat"); }} /></Tools>
-      <Glide open={panel === "chat" && offer !== null}>{offer && <Offer key={offer.id} offer={offer} state={state} onClose={() => setPanel(null)} />}</Glide>
+      <Tools state={state} panel={panel} setPanel={(p) => { setPanel(p); if (p) state.setClash(null); }}><Ask /></Tools>
       <Glide open={panel === "adjust"}><Adjust key={`${plan.id}${plan.version}`} state={state} onClose={() => setPanel(null)} onNew={(w) => void state.make({ ...carry(plan.settings), ...w })} /></Glide>
       <ClashBox clash={state.clash} />
     </>

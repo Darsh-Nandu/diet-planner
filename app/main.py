@@ -9,7 +9,7 @@ import os
 import threading
 import time
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -17,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import Field, ValidationError
 
-from app import vision
+from app import assistant, vision
 from app.schemas import FeedbackIn, PlanSettings, Profile, Slot, Slug, Strict, WeightIn
 from app.service import Problem, Service
 from app.store import Conflict, Locked, Store
@@ -44,8 +44,23 @@ class EditsIn(Strict):
     edits: list[dict] = Field(min_length=1, max_length=10)
 
 
+class Said(Strict):
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=700)
+
+
 class ChatIn(Strict):
     message: str = Field(min_length=1, max_length=500)
+    plan_id: Annotated[str, Field(max_length=64)] | None = None
+    history: list[Said] = Field(default=[], max_length=6)
+
+
+class SmartIn(Strict):
+    allowed: bool
+
+
+class TicketIn(Strict):
+    ticket: str = Field(min_length=8, max_length=64)
 
 
 class DeleteIn(Strict):
@@ -123,6 +138,7 @@ app = FastAPI(title="Diet planner", version="0.1.0", lifespan=lifespan)
 login_limit, plan_limit = Throttle(10, 900), Throttle(int(os.getenv("PLANS_PER_10_MIN", "40")), 600)
 visitor_limit, join_limit = Throttle(60, 900), Throttle(20, 3600)  # for one address, whatever emails it tries. A campus can share one.
 photo_limit, finder = Throttle(20, 600), vision.Finder()
+chat_limit, smart_limit, brain = Throttle(30, 600), Throttle(40, 86400), assistant.Brain()  # one person must not use up everyone's free messages
 
 
 def fail(status: int, code: str, message: str, **extra):
@@ -205,7 +221,7 @@ def ready(s: S):
     s.store.popularity()
     return {"ready": True, "dishes": len(s.cat.dishes), "quarantined": len(s.cat.quarantined), "taste_model": s.taste.degraded or "ok",
             "prices": {k: v if k != "stale" else len(v) for k, v in s.price_info.items()},
-            "chat_model": os.getenv("OLLAMA_MODEL") or "off (pattern rules only)",
+            "chat_model": brain.model if brain.on else "off (pattern rules only)",
             "photo_model": "ok" if finder.ready else "off (run ml.build_photo_model)", "counters": s.counters}
 
 
@@ -430,10 +446,45 @@ def swaps(pid: str, day: int, slot: Slot, dish: Slug, s: S, uid: U):
     return s.swap_options(uid, pid, day, slot, dish)
 
 
-@app.post("/plans/{pid}/chat")
-def chat(pid: str, b: ChatIn, s: S, uid: U):
-    """Returns proposed edits. Nothing changes until they are sent to /plans/{id}/edits."""
-    return s.chat(uid, pid, b.message)
+# --- chat ---
+def _allowed(s: Service, uid: str) -> bool | None:
+    """None: not asked yet. A yes counts only for the company it was given for, so a new one means asking again."""
+    said = s.kv(uid, "smart_chat")
+    return None if said.get("allowed") and said.get("provider") != brain.by else said.get("allowed")
+
+
+@app.post("/chat")
+def chat(b: ChatIn, s: S, uid: U):
+    """Saves plain facts at once, with an undo. Changes to meals are only proposed: send them to /plans/{id}/edits to make them."""
+    chat_limit.check(uid)
+    ok = _allowed(s, uid)
+    if brain.on and ok is None and not assistant.DISTRESS.search(b.message):  # nobody's words go to another company before they said yes
+        return {"ask": True, "provider": brain.by}
+    smart = brain.on and ok is True
+    if smart:
+        try:
+            smart_limit.check(uid)
+        except Problem:
+            smart = False  # the simple chat answers for the rest of the day
+    return assistant.talk(s, brain, uid, b.message, b.plan_id, [h.model_dump() for h in b.history], smart)
+
+
+@app.post("/chat/undo")
+def chat_undo(b: TicketIn, s: S, uid: U):
+    if not assistant.undo(s, uid, b.ticket):
+        raise Problem(409, "changed_since", "Something was changed after that, so it can't be undone here. You can correct it on your profile or kitchen page.")
+    return {"undone": True}
+
+
+@app.get("/chat/smart")
+def smart_state(s: S, uid: U):
+    return {"available": brain.on, "provider": brain.by, "allowed": _allowed(s, uid)}
+
+
+@app.put("/chat/smart")
+def smart_choice(b: SmartIn, s: S, uid: U):
+    s.store.put(uid, "smart_chat", {"allowed": b.allowed, "provider": brain.by, "at": time.time()})
+    return smart_state(s, uid)
 
 
 @app.get("/plans/{pid}/shopping-list")

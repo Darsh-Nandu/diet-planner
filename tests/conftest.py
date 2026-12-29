@@ -4,7 +4,7 @@ import secrets
 
 os.environ.setdefault("SOLVER_WORKERS", "2")
 os.environ["PLANS_PER_10_MIN"] = "1000"
-os.environ.pop("OLLAMA_MODEL", None)
+os.environ.pop("CHAT_API_KEY", None)  # tests never talk to a real model
 
 import pytest
 
@@ -49,6 +49,8 @@ def client(svc):
     main.login_limit.hits.clear()
     main.visitor_limit.hits.clear()
     main.join_limit.hits.clear()
+    main.chat_limit.hits.clear()
+    main.smart_limit.hits.clear()
     with TestClient(main.app, raise_server_exceptions=False) as c:
         r = c.post("/auth/register", json={"email": "a@example.test", "password": "correct horse 1", "consent_health_data": True, "over_18": True})
         c.headers["Authorization"] = "Bearer " + r.json()["token"]

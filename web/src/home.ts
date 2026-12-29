@@ -3,6 +3,7 @@ import { call, mine, type Fail, type Opinion } from "./api";
 import { inr } from "./format";
 import type { PlanState } from "./plan";
 import type { Session } from "./session";
+import type { ChatState } from "./ui/Chat";
 
 export type Reason = "taste" | "too_costly" | "too_slow" | "no_ingredients" | "other";
 export const REASONS: [Reason, string][] = [["taste", "Not my taste"], ["too_costly", "Too costly"], ["too_slow", "Takes too long"], ["no_ingredients", "Can't get the ingredients"]];
@@ -24,6 +25,6 @@ export function useOpinions(state: PlanState) {
   };
   return { opinions: opinions ?? {}, known: opinions !== null, load, tell, clear: () => set({}) };
 }
-type Home = { state: PlanState; session: Session; taste: ReturnType<typeof useOpinions> };
+type Home = { chat: ChatState; state: PlanState; session: Session; taste: ReturnType<typeof useOpinions> };
 export const HomeContext = createContext<Home>(null!);
 export const useHome = () => useContext(HomeContext);

@@ -14,10 +14,13 @@ if (process.argv.includes("--fresh")) for (const f of ["accounts.json", "demo.db
 mkdirSync(dir, { recursive: true });
 
 const py = root + ".venv/bin/python";
+// Optional, for the smart chat: .demo/chat.env with CHAT_API_URL, CHAT_API_KEY and so on. CHAT_TUNNEL is a command that opens the way there.
+const chat = !existsSync(dir + "chat.env") ? {} : Object.fromEntries(readFileSync(dir + "chat.env", "utf8").split("\n").filter((l) => /^CHAT_\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^(["'])(.*)\1$/, "$2")]));
+const tunnel = chat.CHAT_TUNNEL && spawn("sh", ["-c", "exec " + chat.CHAT_TUNNEL], { stdio: "ignore" });
 const back = spawn(existsSync(py) ? py : "uv", [...(existsSync(py) ? [] : ["run", "python"]), "-m", "uvicorn", "app.main:app", "--port", API_PORT, "--log-level", "warning"], {
-  cwd: root, stdio: "inherit", env: { ...process.env, DATABASE_URL: `sqlite:///${dir}demo.db`, DIET_KEY_FILE: dir + "dev.key", PLANS_PER_10_MIN: "400" },
+  cwd: root, stdio: "inherit", env: { ...process.env, ...chat, DATABASE_URL: `sqlite:///${dir}demo.db`, DIET_KEY_FILE: dir + "dev.key", PLANS_PER_10_MIN: "400" },
 });
-const stop = () => { back.kill(); process.exit(); };
+const stop = () => { back.kill(); if (tunnel) tunnel.kill(); process.exit(); };
 process.on("SIGINT", stop); process.on("SIGTERM", stop);
 back.on("exit", (c) => { console.error("The backend stopped."); process.exit(c ?? 1); });
 for (let i = 0; i < 120 && !(await up()); i++) await new Promise((r) => setTimeout(r, 250));

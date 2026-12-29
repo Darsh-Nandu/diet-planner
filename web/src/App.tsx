@@ -23,6 +23,7 @@ import { Door, Landing } from "./pages/Welcome";
 import { You } from "./pages/You";
 import { Bar } from "./ui/Bar";
 import { Quiet } from "./ui/bits";
+import { ChatWindow, useChat } from "./ui/Chat";
 import { Path } from "./ui/Path";
 import { Plate } from "./ui/Plate";
 import { switchTheme, useTheme } from "./ui/theme";
@@ -44,23 +45,24 @@ const PAGES: Record<string, () => React.ReactNode> = { start: () => <Start />, p
 const TODAY = () => <Today />;
 const TITLES: Record<string, string> = { start: "What is in your kitchen?", plan: "Days and budget", meals: "All meals", shopping: "Shopping list", kitchen: "Your kitchen", prices: "Your prices", charts: "Charts", dish: "Dish", you: "You", profile: "Your profile", weight: "Weight", taste: "Your taste", settings: "Settings", help: "Help" };
 function Home({ session }: { session: Session }) {
-  const state = usePlan(), taste = useOpinions(state), { page } = useRoute(), first = state.phase === "profile" && page !== "settings", meals = !first && page === "meals", stage = useStage(state.plan);
+  const state = usePlan(), taste = useOpinions(state), chat = useChat(state), { page } = useRoute(), first = state.phase === "profile" && page !== "settings", meals = !first && page === "meals", stage = useStage(state.plan);
   // Until there is a plan, only the next step is on offer. The tabs come with the first plan.
   const tabs = !first && (state.plan !== null || state.phase === "opening" || state.phase === "unreachable"), step = first ? 0 : stepOf(page, state.phase, stage, state.plan);
   useArrival();
   useEffect(() => { document.title = `${first ? "Your profile" : TITLES[page] ?? "Today"}, Thali`; }, [page, first]);
   return (
-    <HomeContext value={{ state, session, taste }}>
+    <HomeContext value={{ state, session, taste, chat }}>
       <button type="button" className="skip" onClick={() => { const el = document.querySelector<HTMLElement>("main > :not([hidden]) h1"); el?.setAttribute("tabindex", "-1"); el?.focus(); }}>Skip to the page</button>
-      <TopBar people={state.plan && state.phase === "ready" ? state.plan.household : undefined} page={tabs ? page : undefined} end={first ? <button type="button" className="top-link" onClick={() => void session.leave()}>Sign out</button> : <>{!tabs && <a className="top-link" href="#/you" aria-current={PARENT[page] === "you" || page === "you" ? "page" : undefined}><Icon name="person" /> You</a>}<a className="top-link" href="#/help" aria-current={page === "help" ? "page" : undefined}><Icon name="help" /> Help</a></>} />
+      <TopBar people={state.plan && state.phase === "ready" ? state.plan.household : undefined} page={tabs ? page : undefined} end={first ? <button type="button" className="top-link" onClick={() => void session.leave()}>Sign out</button> : <>{!tabs && <a className="top-link" href="#/you" aria-current={PARENT[page] === "you" || page === "you" ? "page" : undefined}><Icon name="person" /> You</a>}{["ready", "empty", "stopped"].includes(state.phase) && <button type="button" className="top-link top-ask" aria-haspopup="dialog" onClick={() => chat.setOpen(true)}><Icon name="chat" /> Ask</button>}<a className="top-link" href="#/help" aria-current={page === "help" ? "page" : undefined}><Icon name="help" /> Help</a></>} />
       {step > 0 && <Path at={step} />}
       <main data-nav={tabs || undefined}>
         {/* The meals stay in place while you visit another page, so you come back to the same spot. */}
         <div hidden={!meals} tabIndex={-1}><Meals /></div>
         {first && <div tabIndex={-1}><Setup /></div>}
-        {!first && !meals && <div key={PAGES[page] ? page : ""} tabIndex={-1}>{(PAGES[page] ?? TODAY)()}</div>}
+        {!first && !meals && <div key={`${PAGES[page] ? page : ""}${chat.saved}`} tabIndex={-1}>{(PAGES[page] ?? TODAY)()}</div>}
       </main>
       <Bar state={state} />
+      {!first && <ChatWindow />}
       {tabs && <nav className="nav-low" aria-label="Pages"><Links page={page} /></nav>}
     </HomeContext>
   );

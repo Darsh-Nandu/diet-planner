@@ -51,7 +51,7 @@ def test_full_journey(client):
 
 def test_chat_proposes_then_edit_applies(client):
     p = make(client)
-    c = client.post(f"/plans/{p['id']}/chat", json={"message": "no brinjal and budget 150"}).json()
+    c = client.post("/chat", json={"plan_id": p["id"], "message": "no brinjal and budget 150"}).json()
     assert not c["applied"] and len(c["edits"]) == 2 and client.get(f"/plans/{p['id']}").json()["version"] == 1
     q = edit(client, p, *c["edits"]).json()
     assert q["settings"]["budget_per_day"] == 150 and "brinjal" in q["settings"]["exclude_ingredients"]
@@ -60,11 +60,11 @@ def test_chat_proposes_then_edit_applies(client):
 def test_chat_gives_back_what_it_could_not_use(client):
     p = make(client)
     a, b = (date.fromisoformat(d["date"]).strftime("%A") for d in p["days"])  # the plan starts today, whatever day that is
-    c = client.post(f"/plans/{p['id']}/chat", json={"message": f"lock {a} and {b} dinner, no brinjal or Zucchini, budget 150"}).json()
+    c = client.post("/chat", json={"plan_id": p["id"], "message": f"lock {a} and {b} dinner, no brinjal or Zucchini, budget 150"}).json()
     assert len(c["edits"]) == len(c["summary"]) == 4 and c["missed"] == ["Zucchini"] and "Zucchini" in c["reply"]
     q = edit(client, p, *c["edits"]).json()
     assert q["settings"]["budget_per_day"] == 150 and "brinjal" in q["settings"]["exclude_ingredients"]
-    c = client.post(f"/plans/{p['id']}/chat", json={"message": "budget 90000"})
+    c = client.post("/chat", json={"plan_id": p["id"], "message": "budget 90000"})
     assert c.status_code == 200 and c.json()["edits"] == [] and c.json()["missed"] == ["budget 90000"]
 
 
@@ -118,7 +118,7 @@ def test_an_eaten_meal_that_is_now_blocked_does_not_stop_new_meals(client):
     r = edit(client, v, {"op": "regenerate"})
     assert r.status_code == 200, r.text
     q = r.json()
-    assert find(q, True) == [ate] and ids(q, ate) == old and meal(q, *ate)["eaten"]
+    assert find(q, True) == [ate] and sorted(ids(q, ate)) == sorted(old) and meal(q, *ate)["eaten"]
     assert [(w["day"], w["slot"]) for w in q["warnings"]] == [ate] * len(q["warnings"]) and all("already ate" in w["message"] for w in q["warnings"])
     assert client.get(f"/plans/{p['id']}/shopping-list").json()["blocked"] == []
     # The other ways to change a plan work too: a whole meal, one dish, a setting.

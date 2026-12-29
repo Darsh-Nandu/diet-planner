@@ -24,6 +24,7 @@ jobs:
           - { name: rules, files: tests/test_data.py tests/test_safety.py tests/test_chat.py tests/test_vision.py }
           - { name: planner, files: tests/test_planner.py }
           - { name: api, files: tests/test_api.py }
+          - { name: smart chat, files: tests/test_assistant.py }
           - { name: random profiles, files: tests/test_fuzz.py }
     env:
       SOLVER_WORKERS: "2"
