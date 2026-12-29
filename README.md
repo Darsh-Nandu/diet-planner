@@ -26,7 +26,7 @@
 Thali plans 1 to 28 days of Indian home meals. You say what you eat, what is in your kitchen and what you can
 spend. It picks the dishes and portions, writes one shopping list, and tells you each day what to cook next.
 
-Many meal planners either ignore the budget or quietly miss it. This one treats a plan as a **maths problem with
+A meal plan only helps if you can afford it and are able to eat it. So Thali treats a plan as a **maths problem with
 rules**: allergies, diet, calories, protein, time and money all go into a solver. When your wishes cannot all fit, it
 **names what clashes and the smallest change that fixes it**, instead of handing you a bad plan.
 
@@ -243,9 +243,9 @@ flowchart LR
     service --> planner[planner.py<br>OR-Tools]
     service --> taste[taste.py]
     service --> chat[chat.py]
-    api --> vision[vision.py<br>ONNX Runtime]
     planner --> catalogue[catalogue.py<br>dishes, nutrition, prices]
     service --> store[store.py<br>AES-GCM] --> db[(SQLite)]
+    api --> vision[vision.py<br>ONNX Runtime]
 ```
 
 | Part | Built with | What it does |
