@@ -127,7 +127,7 @@ def test_an_eaten_meal_that_is_now_blocked_does_not_stop_new_meals(client):
         r = edit(client, q, e)
         assert r.status_code == 200, (e, r.text)
         q = r.json()
-        assert find(q, True) == [ate] and ids(q, ate) == old
+        assert find(q, True) == [ate] and sorted(ids(q, ate)) == sorted(old)
     one = next((d["day"], m["slot"], i["dish"], o[0]["dish"]) for d in q["days"] for m in d["meals"] if (d["day"], m["slot"]) != ate for i in m["items"]
                if (o := client.get(f"/plans/{p['id']}/swaps", params={"day": d["day"], "slot": m["slot"], "dish": i["dish"]}).json()))
     r = edit(client, q, {"op": "swap", "day": one[0], "slot": one[1], "dish": one[2], "new_dish": one[3]})

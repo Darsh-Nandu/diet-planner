@@ -16,7 +16,9 @@ Every row is something the app has to get right without help. Most have a test i
 | A meal is marked as eaten | What it used, for the whole household, comes out of the pantry, never below zero. Things without an amount stay. Undo puts it back |
 | Food is added to the pantry through chat | Undo takes it out again, unless the user changed that amount since |
 | Someone tells the chat about an allergy | It is saved at once, with an undo. An allergy to a food outside our list is saved as "leave out", and an unknown food is named and not guessed |
-| Someone asks the chat to remove an allergy, condition or medicine | Not done. The chat points to the profile page |
+| Someone asks the chat to remove an allergy, condition or medicine, or gives an age or weight that lifts a stop | Shown first, and saved only after a yes. The yes no longer counts if those answers changed in between |
+| The chat adds a new condition or medicine | An earlier doctor's approval no longer counts, because it was not about this |
+| Height, weight or goal can't be right together | Those numbers are refused with a reason. The rest of the message, such as an allergy, is still saved |
 | The chat model claims something the person never wrote | Not saved |
 | Something was changed after the chat saved it | Undo is refused, so newer changes are never lost |
 | Someone tells the chat about a condition that stops plans | It is saved, the reply says why plans stop, and undo is offered |
@@ -32,6 +34,8 @@ Every row is something the app has to get right without help. Most have a test i
 | Chat model down, out of free messages, or returns nonsense | Ignored; pattern rules and direct edits still work, and a plainly stated allergy is still saved |
 | Double click, two devices, retries | One plan is made; stale edits get "reload" |
 | Photo is damaged, too large, or not a photo | Clear message, nothing saved |
+| Photos are read online and the person has not said yes | Nothing is sent. The app asks first, and Settings can turn it off again |
+| The online photo reader is out of free photos | "Please try again in a minute", with a button that sends the same photo again. Failed tries don't count for the person's 15 a day |
 | Photo model missing or busy | The button is hidden, or "try again in a minute". Tapping things in still works |
 | One visitor tries many passwords or makes many accounts | After 60 tries in 15 minutes, or 20 new accounts in an hour, they have to wait. One email also allows only 10 tries |
 | A request is far too large, or hides its size | Refused before anything reads it all |

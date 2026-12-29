@@ -95,7 +95,8 @@ def test_changes_to_meals_are_only_proposed(client, ai):
 
 
 NONSENSE = [
-    act("remove_allergy", "milk", name="milk"), act("likes_again", "milk", name="milk"), act("allergy", "milk", name="none"), act("swap", day=99, slot="dinner"),
+    act("height", "milk", number=20), act("age", "milk", number=30.5), act("sex", "milk", name="robot"), act("region", "milk", name="mars"), act("pace", "milk", number=9),
+    act("look", "milk", name="pink"), act("show", name="password"), act("variety", number=9), act("calories", number=-900), act("likes_again", "milk", name="milk"), act("allergy", "milk", name="none"), act("swap", day=99, slot="dinner"),
     act("swap", day=0, slot="brunch"), act("budget", number=1e9), act("budget", number="lots"), act("budget", number=True), act("have", "milk", name="milk", number=-5),
     act("household", "milk", number=99), act("weight", "milk", number=30), act("diet", "milk", name="carnivore"), act("condition", "milk", name="hunger"),
     act("leave_out", name="plutonium"), act("lock"), act("spice", "milk", number=9), act("price", "milk", name="milk", number=0)]
@@ -107,7 +108,7 @@ def test_nonsense_from_the_model_changes_nothing(client, ai):
     for a in NONSENSE:
         ai.say(a)
         r = ai.chat("something about milk", p)
-        assert me(client) == before and r["edits"] == [] and r["done"] == [] and r["undo"] is None and (r["missed"] or "not on your list" in r["reply"]), a
+        assert me(client) == before and r["edits"] == [] and r["done"] == [] and r["undo"] is None and (r["missed"] or r["confirm"] or "not on your list" in r["reply"]), a
 
 
 def test_a_fact_the_person_never_said_is_not_saved(client, ai):
@@ -158,7 +159,7 @@ def test_a_new_weight_can_be_undone(client, ai):
     assert client.post("/chat/undo", json={"ticket": r["undo"]}).status_code == 200
     assert me(client)["weight_kg"] == BASE["weight_kg"] and client.get("/progress").status_code == 200 == client.get("/targets").status_code
     ai.say(act("weight", "I weigh 163", number=163))
-    assert "very different" in ai.chat("I weigh 163 now")["reply"] and me(client)["weight_kg"] == BASE["weight_kg"]
+    assert "very different" in ai.chat("I weigh 163 now")["confirm"]["say"][0] and me(client)["weight_kg"] == BASE["weight_kg"]
 
 
 def test_foods_without_an_allergy_label_are_left_out_by_name_or_named_as_unknown(client, ai):
@@ -189,11 +190,109 @@ def test_it_never_calls_food_safe_nor_shows_hidden_numbers(client, ai):
     assert "600" not in ai.chat("how much is dinner")["reply"]
 
 
-def test_taking_away_an_allergy_is_pointed_to_the_profile_page(client, ai):
-    client.put("/profile", json={**BASE, "allergies": ["milk"]})
-    ai.say(about="remove_safety")
+def yes(client, r):
+    return client.post("/chat/confirm", json={"ticket": r["confirm"]["id"]})
+
+
+def test_taking_away_an_allergy_needs_its_own_yes(client, ai):
+    client.put("/profile", json={**BASE, "allergies": ["milk", "egg"], "unlisted_allergies": ["kiwi"]})
+    ai.say(act("remove_allergy", "remove my milk allergy", name="milk"), answer="Done!")
     r = ai.chat("remove my milk allergy")
-    assert me(client)["allergies"] == ["milk"] and r["link"] == "profile" and "never take them away" in r["reply"]
+    assert me(client)["allergies"] == ["milk", "egg"] and r["done"] == [] and r["undo"] is None and r["reply"] == ""
+    assert r["confirm"]["say"] == ["Remove milk from your allergies. Meals can have it again"]
+    assert client.post("/chat/confirm", json={"ticket": "0" * 32}).status_code == 409
+    q = yes(client, r).json()
+    assert me(client)["allergies"] == ["egg"] and q["done"] == ["Removed milk from your allergies"]
+    assert yes(client, r).status_code == 409  # one yes, one change
+    client.post("/chat/undo", json={"ticket": q["undo"]})
+    assert me(client)["allergies"] == ["milk", "egg"]
+    ai.say(act("remove_allergy", "no allergies", name="all"))
+    assert yes(client, ai.chat("I have no allergies any more")).status_code == 200 and me(client)["allergies"] == me(client)["unlisted_allergies"] == []
+
+
+def test_a_yes_does_not_count_after_the_answers_changed(client, ai):
+    client.put("/profile", json={**BASE, "allergies": ["milk"]})
+    ai.say(act("remove_allergy", "remove milk", name="milk"))
+    r = ai.chat("remove milk allergy")
+    client.put("/profile", json={**BASE, "allergies": ["milk", "egg"]})
+    assert yes(client, r).status_code == 409 and me(client)["allergies"] == ["milk", "egg"]
+
+
+def test_every_other_profile_answer_can_be_changed_at_once(client, ai):
+    client.put("/profile", json={**BASE, "sex": "female"})
+    ai.say(act("height", "height to 190", number=190), act("age", "I am 41", number=41), act("goal_weight", "get to 60", number=60), act("pace", "slowly", number=0.25),
+           act("region", "love south indian", name="south"), act("activity", "very active", name="heavy"))
+    r = ai.chat("chnage my height to 190, I am 41, I want to get to 60 kg slowly, love south indian food and I am very active")
+    p = me(client)
+    assert (p["height_cm"], p["age"], p["goal"], p["goal_weight_kg"], p["rate_kg_week"], p["regions"], p["activity"]) == (190, 41, "lose", 60, 0.25, ["south"], "heavy")
+    assert len(r["done"]) == 6 and r["confirm"] is None
+    client.post("/chat/undo", json={"ticket": r["undo"]})
+    assert me(client)["height_cm"] == BASE["height_cm"] and me(client)["regions"] == []
+
+
+def test_numbers_that_cannot_be_right_do_not_take_the_rest_with_them(client, ai):
+    client.put("/profile", json={**BASE, "weight_kg": 90, "height_cm": 180})
+    ai.say(act("height", "height is 100", number=100), act("allergy", "allergic to milk", name="milk"), act("goal_weight", "want 120", number=120))
+    r = ai.chat("my height is 100, I am allergic to milk and want 120 kg")
+    p = me(client)
+    assert (p["height_cm"], p["goal"], p["allergies"]) == (180, "maintain", ["milk"])
+    assert r["done"] == ["Added milk to your allergies"] and "do not fit together" in r["reply"] and r["undo"]
+
+
+def test_an_age_that_lifts_a_stop_needs_a_yes(client, ai):
+    client.put("/profile", json={**BASE, "age": 16})
+    ai.say(act("age", "I am 25", number=25), act("spice", "mild", number=1))
+    r = ai.chat("I am 25 and keep it mild")
+    assert me(client)["age"] == 16 and me(client)["max_spice"] == 1 and r["confirm"]["say"] == ["Set your age to 25"] and r["done"] == ["Set spice to mild"]
+    assert yes(client, r).status_code == 200 and me(client)["age"] == 25
+
+
+def test_health_answers_that_are_over_need_a_yes(client, ai):
+    client.put("/profile", json={**BASE, "sex": "female", "pregnant": "yes", "conditions": ["gout"], "medicines": ["metformin"]})
+    ai.say(act("not_pregnant", "baby is born", name=None), act("remove_condition", "gout is gone", name="gout"), act("remove_medicine", "stopped metformin", name="metformin"))
+    r = ai.chat("the baby is born, my gout is gone and I stopped metformin")
+    assert me(client)["pregnant"] == "yes" and len(r["confirm"]["say"]) == 3
+    yes(client, r)
+    p = me(client)
+    assert (p["pregnant"], p["conditions"], p["medicines"]) == ("no", [], [])
+
+
+def test_a_new_condition_ends_an_earlier_doctors_yes(client, ai):
+    client.put("/profile", json={**BASE, "conditions": ["gout"], "doctor": {"confirmed": True, "approved_on": str(date.today())}})
+    ai.say(act("condition", "I have diabetes", name="diabetes"))
+    ai.chat("I have diabetes")
+    assert me(client)["conditions"] == ["gout", "diabetes"] and not me(client)["doctor"]["confirmed"]
+
+
+def test_it_reads_back_what_is_saved_without_telling_the_model(client, ai):
+    client.put("/profile", json={**BASE, "allergies": ["milk"], "weight_kg": 71})
+    ai.say(act("show", name="allergies"), act("show", name="height"), act("show", name="weight"), about="question", answer="I don't know.")
+    r = ai.chat("what are my allergies, height and weight?")
+    assert r["reply"] == "Your allergies: milk. Your height is 170 cm. Your weight is 71 kg."
+    client.put("/profile", json={**me(client), "eating_disorder_history": "yes"})
+    assert "71" not in ai.chat("what are my allergies, height and weight?")["reply"]
+
+
+def test_plain_code_catches_what_the_model_forgets(client, ai):
+    ai.say(about="question", answer="I don't have your height.")
+    assert ai.chat("what's my height?")["reply"] == "Your height is 170 cm."
+    ai.say(about="medical_advice")
+    for text in ("what should my mother eat for my diabetes book?", "what if I have gout?", "which food lowers my sugar intake?"):
+        ai.chat(text)
+    assert me(client)["conditions"] == []
+    r = ai.chat("what should I eat for my thyroid problem?")
+    assert me(client)["conditions"] == ["thyroid"] and "medical advice" in r["reply"] and r["undo"]
+
+
+def test_the_look_the_smart_chat_and_pages_that_need_the_person(client, ai):
+    ai.say(act("look", "night mode", name="night"))
+    r = ai.chat("night mode please")
+    assert r["look"] == "dark" and r["undo"] is None and "night look" in r["reply"]
+    ai.say(act("new_plan"))
+    assert ai.chat("make it 14 days")["link"] == "plan"
+    ai.say(act("smart_chat_off", "turn off the smart chat"))
+    ai.chat("turn off the smart chat")
+    assert client.get("/chat/smart").json()["allowed"] is False
 
 
 def test_distress_is_answered_here_and_never_sent(client, ai):
@@ -220,6 +319,22 @@ def test_nothing_is_sent_before_a_yes(client, ai, svc):
 
 BROKEN = [(500, "{}"), (401, "{}"), (200, "not json"), (200, "{}"), (200, '{"about":"request","actions":"x","answer":"","not_done":[]}'),
                                         (200, '{"about":"hack","actions":[],"answer":"","not_done":[]}'), (200, None), (200, httpx.ReadTimeout("slow"))]
+
+
+def test_height_age_and_weight_work_without_the_model(client, ai):
+    ai.status = 429
+    for text, field, value in (("chnage my height to 190", "height_cm", 190), ("My age is 41.", "age", 41), ("set my weight to 67 kg", "weight_kg", 67)):
+        main.brain.rest_until = 0
+        r = ai.chat(text)
+        assert me(client)[field] == value and r["done"] and r["undo"], text
+    before = me(client)
+    for text in ("I want my weight to 60", "do not change my height to 150", "increase my weight by 30", "my mother's height is 150", "if my height is 150 what then"):
+        main.brain.rest_until = 0
+        ai.chat(text)
+        assert me(client) == before, text
+    main.brain.rest_until = 0
+    r = ai.chat("we enjoy food from the south")
+    assert "resting" in r["reply"] and r["link"] == "profile"
 
 
 def test_the_simple_chat_answers_when_the_model_cannot(client, ai):

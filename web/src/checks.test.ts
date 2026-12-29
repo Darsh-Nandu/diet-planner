@@ -139,7 +139,7 @@ describe("edits", () => {
 });
 
 describe("chat", () => {
-  const state = { plan: { days: [] }, busy: new Set(), phase: "ready" } as unknown as PlanState, none = { undo: async () => {}, end: () => {}, setOpen: () => {} };
+  const state = { plan: { days: [] }, busy: new Set(), phase: "ready" } as unknown as PlanState, none = { confirm: async () => {}, undo: async () => {}, end: () => {}, setOpen: () => {} };
   const show = (p: Partial<Reply>, over?: string) => renderToStaticMarkup(createElement(Answer, { state, last: true, chat: none, turn: { id: 1, said: "", over, got:
     { reply: "The reply.", source: "model", done: [], undo: null, summary: ["Leave out Brinjal"], edits: [{ op: "exclude", ingredient: "brinjal" }], missed: [], dishes: [], link: null, ...p } } }));
   it("shows every part it could not use, before the button that says yes", () => {
@@ -151,6 +151,11 @@ describe("chat", () => {
   it("says that meals have not changed, until someone says yes", () => {
     expect(show({})).toContain("have not changed yet");
     expect(show({}, "Left as it was.")).not.toContain("Make this change");
+  });
+  it("asks before it takes a protection away, and says so in plain words", () => {
+    const ask = { edits: [], summary: [], confirm: { id: "abcdefgh", say: ["Remove milk from your allergies"] } };
+    expect(show(ask)).toContain("Yes, change it"); expect(show(ask)).toContain("Remove milk from your allergies"); expect(show(ask)).not.toContain("</svg> Undo");
+    expect(show(ask, "Left as it was.")).not.toContain("Yes, change it");
   });
   it("offers undo for what it saved, and never hides the words around it", () => {
     const page = show({ done: ["Added milk to your allergies"], undo: "abcdefgh", edits: [], summary: [] });

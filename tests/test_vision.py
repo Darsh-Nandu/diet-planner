@@ -1,5 +1,8 @@
+import base64
 import io
+import json
 
+import httpx
 import numpy as np
 import pytest
 from PIL import Image
@@ -14,7 +17,7 @@ def photo(size=(200, 100), fmt="JPEG"):
 
 
 class Fake:
-    ready = True
+    ready, by = True, None
 
     def __init__(self):
         self.seen = 0
@@ -93,3 +96,94 @@ def test_words_match_the_catalogue(cat):
 @pytest.mark.skipif(not vision.MODEL.exists(), reason="photo model not downloaded")
 def test_real_model_finds_nothing_in_a_plain_picture():
     assert vision.Finder().find(photo((640, 480), "PNG")) == []
+
+
+class Service:
+    """Stands in for the company that reads photos."""
+    def __init__(self):
+        self.sent, self.status, self.raw, self.why = [], 200, None, "stop"
+
+    def __call__(self, req):
+        self.sent.append(json.loads(req.content))
+        return httpx.Response(self.status, json={"choices": [{"message": {"content": self.raw}, "finish_reason": self.why}]})
+
+    def says(self, *found):
+        self.raw = "sure: " + ", ".join(found) + "\nmaybe:"
+
+
+@pytest.fixture
+def online(client, monkeypatch):
+    s = Service()
+    monkeypatch.setenv("PHOTO_MODEL", "some-model")
+    monkeypatch.setenv("PHOTO_API_KEY", "k")
+    f = vision.Online(httpx.Client(transport=httpx.MockTransport(s)))
+    f.match = client.app.state.svc.match.ingredient
+    monkeypatch.setattr(main, "finder", f)
+    monkeypatch.setattr(main, "photo_limit", main.Throttle(20, 600))
+    monkeypatch.setattr(main, "photo_day", main.Throttle(3, 86400))
+    s.says("onion")
+    return s
+
+
+def send(client, data=None):
+    return client.post("/pantry/photo", content=data or photo())
+
+
+def test_no_photo_leaves_before_a_yes(client, online):
+    assert client.get("/pantry/photo").json() == {"available": True, "provider": "Groq", "allowed": None}
+    assert send(client).json()["error"]["code"] == "photo_ask" and online.sent == []
+    client.put("/pantry/photo", json={"allowed": True})
+    assert send(client).json()["found"] == [{"ingredients": ["onion"], "sure": True, "box": None}]
+    client.put("/pantry/photo", json={"allowed": False})
+    assert send(client).status_code == 403 and len(online.sent) == 1
+
+
+def test_a_yes_for_one_company_is_not_a_yes_for_another(client, online):
+    client.put("/pantry/photo", json={"allowed": True})
+    main.finder.by = "Someone else"
+    assert client.get("/pantry/photo").json()["allowed"] is None and send(client).status_code == 403
+
+
+def test_the_photo_is_sent_small_and_without_its_hidden_place(client, online):
+    client.put("/pantry/photo", json={"allowed": True})
+    im, b, exif = Image.new("RGB", (3000, 2000), (90, 120, 60)), io.BytesIO(), Image.Exif()
+    exif[0x010E] = "HOME-ADDRESS"
+    exif.get_ifd(0x8825)[1] = "N"
+    im.save(b, "JPEG", exif=exif)
+    assert b"HOME-ADDRESS" in b.getvalue() and send(client, b.getvalue()).status_code == 200
+    out = base64.b64decode(online.sent[0]["messages"][1]["content"][0]["image_url"]["url"].split(",")[1])
+    got = Image.open(io.BytesIO(out))
+    assert max(got.size) == 1024 and len(got.getexif()) == 0 and b"HOME-ADDRESS" not in out
+    assert "darsh" not in json.dumps(online.sent[0]).lower() and "@" not in online.sent[0]["messages"][0]["content"]
+
+
+def test_only_our_foods_come_back_once(client, online):
+    client.put("/pantry/photo", json={"allowed": True})
+    online.raw = "Sure: Pyaz, eggs, pizza, a red bicycle, egg\n**maybe**: egg, bottle gourd"
+    got = [(f["ingredients"], f["sure"], f["box"]) for f in send(client).json()["found"]]
+    assert got == [(["onion"], True, None), (["egg"], True, None), (["lauki"], False, None)]
+
+
+@pytest.mark.parametrize("status,raw", [(429, "sure: onion"), (500, "x"), (200, "I can see an onion."), (200, ""), (200, None), (200, ["sure: onion"])])
+def test_a_reader_that_fails_says_so_and_costs_nothing(client, online, status, raw):
+    client.put("/pantry/photo", json={"allowed": True})
+    online.status, online.raw = status, raw
+    assert [send(client).json()["error"]["code"] for _ in range(4)] == ["photo_resting"] * 4  # more tries than the daily limit
+
+
+def test_no_food_and_a_cut_answer_are_fine(client, online):
+    client.put("/pantry/photo", json={"allowed": True})
+    online.raw = "sure:\nmaybe:"
+    assert send(client).json()["found"] == []
+    online.raw, online.why = "sure: onion, milk, mustard", "length"
+    assert [f["ingredients"][0] for f in send(client).json()["found"]] == ["onion", "milk"]
+
+
+def test_one_person_cannot_use_up_everyones_photos(client, online):
+    client.put("/pantry/photo", json={"allowed": True})
+    assert [send(client).status_code for _ in range(4)] == [200, 200, 200, 429] and len(online.sent) == 3
+    assert send(client, b"hello").status_code == 429
+
+
+def test_the_local_reader_needs_no_yes(client, eyes):
+    assert client.get("/pantry/photo").json() == {"available": True, "provider": None, "allowed": True}

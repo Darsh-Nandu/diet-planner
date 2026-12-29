@@ -55,6 +55,8 @@ Tested on 22 photos from Wikimedia Commons with 73 things in them, labelled by t
 - Look-alikes, such as yellow dals, are always "maybe", so the person picks.
 - Tried and dropped: a second model (SigLIP2) to check each find, which made results worse; the four times smaller version of OWLv2, which was clearly weaker on three photos; and zooming into four parts, which took five times as long for a few more finds.
 - One photo takes about 10 seconds here and up to 2.6 GB of memory for a moment, 1.1 GB afterwards.
+- **The online way**, for servers too small for this: `qwen/qwen3.8-27b` on Groq. On the same photos it was sure and right 57 times, sure and wrong 8 times (mostly peas and garlic), and right once as "maybe". About 1 second and 100 MB. The wording was adjusted on some of these photos, so expect worse in real use. Results: `data/models/photo_online_metrics.json`.
+- Tried and dropped for the online way: giving it our whole ingredient list, which made it recite foods that were not there, and asking where things are, which made it invent places.
 - Score your own photos with `uv run python -m ml.eval_photo FOLDER` (see the top of that file). Results: `data/models/photo_metrics.json`.
 
 ## Nutrition and cost data

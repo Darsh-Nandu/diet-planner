@@ -5,11 +5,14 @@ import { inr } from "../format";
 import { useHome } from "../home";
 import { clearBlocked, clearUnwanted, touched, type PlanState } from "../plan";
 import { go } from "../route";
+import { switchTheme, theme } from "./theme";
 
 /** What the planner understood. `done` is saved already and can be undone; `edits` wait for a yes; `missed` is what no part of it covers. */
 export type Reply = {
   reply: string; source: "rules" | "model" | "safety"; done: string[]; undo: string | null; summary: string[]; edits: Edit[]; missed: string[];
-  dishes: { id: string; name: string; minutes: number }[]; link: "profile" | null;
+  dishes: { id: string; name: string; minutes: number }[]; link: "profile" | "plan" | null;
+  /** Changes that take a protection away. They are saved only when `id` comes back with a yes. */
+  confirm?: { id: string; say: string[] } | null; look?: "light" | "dark" | null;
 };
 /** `over` says how a turn ended: undone, or its changes were made or turned down. */
 export type Turn = { id: number; said: string; got?: Reply; ask?: string; fail?: string; over?: string; undone?: boolean };
@@ -30,7 +33,7 @@ export function useChat(state: PlanState) {
     try {
       const r = await call<Reply | { ask: true; provider: string }>("POST", "/chat", { message: said, history, ...(plan && { plan_id: plan.id }) });
       if ("ask" in r) put(id, { ask: r.provider });
-      else { put(id, { got: r }); if (r.undo) await fresh(); }
+      else { put(id, { got: r }); if (r.look && r.look !== theme()) switchTheme(); if (r.undo) await fresh(); }
     } catch (e) { put(id, { fail: inr((e as Fail).message) }); }
     working.current = false; setBusy(false);
   };
@@ -47,7 +50,15 @@ export function useChat(state: PlanState) {
   const undo = async (t: Turn) => {
     try { await call("POST", "/chat/undo", { ticket: t.got!.undo }); put(t.id, { over: "Undone. It is back to how it was.", undone: true }); await fresh(); } catch (e) { put(t.id, { over: inr((e as Fail).message) }); }
   };
-  return { open, setOpen, turns, busy, saved, send, again: (t: Turn) => void run(t.id, t.said, turns.filter((x) => x.id !== t.id)), choose, undo, end: (t: Turn, over: string) => put(t.id, { over }) };
+  const confirm = async (t: Turn) => {
+    if (working.current) return;
+    working.current = true; setBusy(true);
+    try { const r = await call<Reply>("POST", "/chat/confirm", { ticket: t.got!.confirm!.id }); put(t.id, { got: { ...r, done: [...t.got!.done, ...r.done], undo: r.undo ?? t.got!.undo } }); if (r.undo) await fresh(); }
+    catch (e) { put(t.id, { over: inr((e as Fail).message) }); }
+    working.current = false; setBusy(false);
+  };
+  const clear = () => { if (!working.current) setTurns([]); };
+  return { confirm, clear, open, setOpen, turns, busy, saved, send, again: (t: Turn) => void run(t.id, t.said, turns.filter((x) => x.id !== t.id)), choose, undo, end: (t: Turn, over: string) => put(t.id, { over }) };
 }
 export type ChatState = ReturnType<typeof useChat>;
 
@@ -66,8 +77,8 @@ export function Ask({ focus }: { focus?: boolean }) {
 }
 
 /** The answer to one message: what was saved, what waits for a yes, and what was not understood. */
-export function Answer({ turn, state, last, chat }: { turn: Turn; state: PlanState; last: boolean; chat: Pick<ChatState, "undo" | "end" | "setOpen"> }) {
-  const { reply, done, undo, edits, summary, missed, dishes, link } = turn.got!, plan = state.plan, n = plan && edits.length ? touched(plan, edits).length : 0, busy = state.busy.size > 0;
+export function Answer({ turn, state, last, chat }: { turn: Turn; state: PlanState; last: boolean; chat: Pick<ChatState, "undo" | "end" | "setOpen" | "confirm"> }) {
+  const { reply, done, undo, edits, summary, missed, dishes, link, confirm } = turn.got!, plan = state.plan, n = plan && edits.length ? touched(plan, edits).length : 0, busy = state.busy.size > 0;
   const leave = () => chat.setOpen(false);
   const make = (e: Edit[], o: Parameters<PlanState["edit"]>[1], over: string) => { chat.end(turn, over); leave(); go("#/meals"); void state.edit(e, o); };
   const fix = last && undo && !turn.over && plan && state.phase === "ready" ? [clearBlocked(plan), clearUnwanted(plan)].find((x) => x.can.length) : undefined;
@@ -77,16 +88,21 @@ export function Answer({ turn, state, last, chat }: { turn: Turn; state: PlanSta
       {reply && <p>{inr(reply)}</p>}
       {dishes.length > 0 && <ul className="found">{dishes.map((d) => <li key={d.id}><a href={`#/dish/${d.id}`} onClick={leave}>{d.name} <small>{d.minutes} min</small> <Icon name="right" px={1} /></a></li>)}</ul>}
       {edits.length > 0 && <><h3>{summary.length === 1 ? "This will change" : `These ${summary.length} things will change`}</h3><ul>{summary.map((s) => <li key={s}>{inr(s)}</li>)}</ul></>}
+      {confirm && <><h3>{turn.over ? "You were asked about this" : "Please check this first"}</h3><ul>{confirm.say.map((s) => <li key={s}>{s}</li>)}</ul></>}
       {missed.length > 0 && <p className="missed">We could not use {missed.map((m, i) => <span key={i}>{i > 0 && ", "}<q>{m}</q></span>)}. Please say it another way.</p>}
       {edits.length > 0 && !turn.over && <p className="hint">Your meals have not changed yet.{n > 0 && ` Up to ${n} ${n === 1 ? "meal" : "meals"} can change. Locked and eaten meals stay.`}</p>}
       {fix && <p>{fix.can.length === 1 ? "One planned meal does" : `${fix.can.length} planned meals do`} not fit this.</p>}
       {turn.over && <p className="hint" role="status">{turn.over}</p>}
       <div className="row">
         {fix && <button type="button" className="btn btn-main" disabled={busy} onClick={() => make(fix.edits, fix.opts, "New meals were asked for.")}>{fix.label}</button>}
-        {edits.length > 0 && !turn.over && <>
+        {confirm && !turn.over && <>
+          <button type="button" className="btn btn-main" onClick={() => void chat.confirm(turn)}>Yes, change it</button>
+          <button type="button" className="btn" onClick={() => chat.end(turn, "Left as it was.")}>No, leave it</button></>}
+        {edits.length > 0 && !confirm && !turn.over && <>
           <button type="button" className="btn btn-main" disabled={busy || !plan} onClick={() => make(edits, { busy: touched(plan!, edits), done: `Done. ${summary.map(inr).join(". ")}.`, undo: !edits.some((e) => e.op === "undo") }, "You said yes to this.")}>Make {summary.length === 1 ? "this change" : "these changes"}</button>
           <button type="button" className="btn" onClick={() => chat.end(turn, "Left as it was.")}>No, leave it</button></>}
         {undo && !turn.over && <button type="button" className="btn" onClick={() => void chat.undo(turn)}><Icon name="undo" /> Undo</button>}
+        {link === "plan" && <a className="btn" href="#/plan" onClick={leave}>Make a new plan</a>}
         {link === "profile" && <a className="btn" href="#/profile" onClick={leave}>Open my profile</a>}
       </div>
     </div>
@@ -116,7 +132,7 @@ export function ChatWindow() {
   return (
     <dialog ref={box} className="chat" aria-labelledby={id} onClose={() => open && chat.setOpen(false)} onCancel={(e) => { e.preventDefault(); chat.setOpen(false); }} onClick={(e) => e.target === box.current && chat.setOpen(false)}>
       <div className="chat-box">
-        <header><h2 id={id}>Ask Thali</h2><button type="button" className="btn btn-icon" aria-label="Close" onClick={() => chat.setOpen(false)}><Icon name="close" /></button></header>
+        <header><h2 id={id}>Ask Thali</h2>{turns.length > 0 && <button type="button" className="clear" disabled={busy} onClick={() => { chat.clear(); box.current?.querySelector("input")?.focus(); }}><Icon name="bin" /> Clear chat</button>}<button type="button" className="btn btn-icon" aria-label="Close" onClick={() => chat.setOpen(false)}><Icon name="close" /></button></header>
         <div className="talk" ref={end} aria-live="polite">
           {!turns.length && <section>
             <p>Tell us something about you, and we save it: an allergy, a food you hate, what is in your kitchen. Ask for changes to your meals, or ask a question.</p>

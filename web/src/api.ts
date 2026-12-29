@@ -94,10 +94,12 @@ let goods: Promise<Ingredient[]> | null = null;
 export const ingredients = () => (goods ??= call<Ingredient[]>("GET", "/ingredients").catch((e) => { goods = null; throw e; }));
 
 /** Something seen in a photo. More than one ingredient means they look the same. The box is left, top, right, bottom, from 0 to 1. */
-export type Spotted = { ingredients: string[]; sure: boolean; box: [number, number, number, number] };
+export type Spotted = { ingredients: string[]; sure: boolean; box: [number, number, number, number] | null };
 export const readPhoto = (photo: Blob) => call<{ found: Spotted[] }>("POST", "/pantry/photo", photo).then((r) => r.found);
-/** Whether this server has the photo model. Without it, the photo button is not shown. */
-export const photoOn = () => call<{ photo_model?: string }>("GET", "/ready").then((r) => r.photo_model === "ok", () => false);
+/** Who reads photos here. `provider` is null when this server does it itself, and then nobody has to allow anything. */
+export type Reader = { available: boolean; provider: string | null; allowed: boolean | null };
+export const photoReader = () => call<Reader>("GET", "/pantry/photo");
+export const allowPhotos = (allowed: boolean) => call<Reader>("PUT", "/pantry/photo", { allowed });
 
 /** Saved prices and ratings can't be read back on their own, so they come from the account export. Saving prices replaces
  *  them all, which is why the old ones must be read first. */

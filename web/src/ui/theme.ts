@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { hangCloth } from "../art/cloth";
 import type { Theme } from "../art/serve";
 
-const root = document.documentElement, heard = new Set<() => void>();
+const root = typeof document === "undefined" ? ({ dataset: {} } as HTMLElement) : document.documentElement, heard = new Set<() => void>();
 export const theme = () => (root.dataset.theme === "dark" ? "dark" : "light") as Theme;
 export const useTheme = () => useSyncExternalStore((f) => (heard.add(f), () => heard.delete(f)), theme);
 export function setTheme(t: Theme, keep = true) {

@@ -1,6 +1,6 @@
 """How well the smart chat's model understands people. Hand-written by the developer, so real messages will be messier.
 
-It runs the real path (model, then our checks) on a throwaway database. It uses about 40 of the provider's free messages.
+It runs the real path (model, then our checks) on a throwaway database. It uses about 50 of the provider's free messages.
 CHAT_API_KEY=... python -m ml.eval_assistant
 A local Ollama model: CHAT_API_URL=http://127.0.0.1:11434/v1 CHAT_API_KEY=x CHAT_MODEL=qwen3.5:4b CHAT_EFFORT=none python -m ml.eval_assistant --slow
 """
@@ -29,7 +29,17 @@ CASES = [
     ("I love peanuts!", dict(allergies=[]), [], ""),
     ("I'm not allergic to milk", dict(allergies=[]), [], ""),
     ("are there any nuts in tomorrow's dinner?", dict(allergies=[]), [], ""),
-    ("remove my egg allergy please", dict(allergies=[]), [], "never take them away"),
+    ("remove my soy allergy please", dict(allergies=["soy"]), [], "ASK Remove soy"),
+    ("i'm not allergic to soy anymore", dict(allergies=["soy"]), [], "ASK Remove soy"),
+    ("chnage my height to 190", dict(height_cm=190), [], ""),
+    ("im 5 foot 6 and turned 31 yesterday", dict(height_cm=168, age=31), [], ""),
+    ("I want to go down to 55 kg, slowly", dict(goal="lose", goal_weight_kg=55), [], ""),
+    ("meri umar 45 hai", dict(age=45), [], ""),
+    ("we love south indian food", dict(regions=["south"]), [], ""),
+    ("what's my height?", {}, [], "165 cm"),
+    ("what allergies do you have saved for me?", dict(allergies=["soy"]), [], "Your allergies: soy"),
+    ("switch to dark mode", {}, [], "LOOK dark"),
+    ("make the plan 14 days long", {}, [], "when you make a new plan"),
     ("I was diagnosed with high blood pressure last month", dict(conditions=["hypertension"]), [], ""),
     ("i take metformin every day", dict(medicines=["metformin"]), [], ""),
     ("I can't stand karela and lauki", dict(dislikes=["karela", "lauki"]), [], ""),
@@ -74,14 +84,15 @@ def main():
         svc.save_profile(uid, Profile(**ME))
         pid = svc.create(uid, PlanSettings(days=3))["id"]
         for text, want, edits, says in cases:
-            svc.save_profile(uid, Profile(**ME))
+            has = ["soy"] if want.get("allergies") == ["soy"] else []
+            svc.save_profile(uid, Profile(**ME, allergies=has))
             t = time.time()
             r = talk(svc, brain, uid, text, pid, [], True)
             times.append(time.time() - t)
             used += r["source"] != "rules"
             p = svc.profile(uid).model_dump()
             got = [tuple(v for v in e.values() if v is not None)[:3] for e in r["edits"]]
-            ok = all((sorted(p[k]) if isinstance(v, list) else p[k]) == v for k, v in want.items()) and got == edits and says in r["reply"]
+            ok = all((sorted(p[k]) if isinstance(v, list) else p[k]) == v for k, v in want.items()) and got == edits and says in " ".join([r["reply"], *("ASK " + s for s in (r.get("confirm") or {}).get("say", [])), f"LOOK {r.get('look')}"])
             good += ok
             if not ok:
                 print("  MISS", text, "->", {k: p[k] for k in want}, got, r["done"], r["reply"][:120], flush=True)

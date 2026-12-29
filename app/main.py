@@ -83,6 +83,11 @@ class Throttle:
                 raise Problem(429, "too_many", "Too many attempts. Please wait a few minutes.")
             self.hits[key] = [*h, now]
 
+    def give_back(self, key: str):
+        """The last try did not work and was not their fault, so it does not count."""
+        with self.lock:
+            self.hits[key] = self.hits.get(key, [])[:-1]
+
 
 def visitor(req: Request) -> str:
     """Who is asking, by address. One home with IPv6 has a whole /64, so that counts as one. Behind a proxy, uvicorn must be told to trust
@@ -131,13 +136,15 @@ class BodyLimit:
 async def lifespan(app: FastAPI):
     if not getattr(app.state, "svc", None):
         app.state.svc = Service(Store(), solver_seconds=float(os.getenv("SOLVER_SECONDS", "6")))
+    finder.match = app.state.svc.match.ingredient
     yield
 
 
 app = FastAPI(title="Diet planner", version="0.1.0", lifespan=lifespan)
 login_limit, plan_limit = Throttle(10, 900), Throttle(int(os.getenv("PLANS_PER_10_MIN", "40")), 600)
 visitor_limit, join_limit = Throttle(60, 900), Throttle(20, 3600)  # for one address, whatever emails it tries. A campus can share one.
-photo_limit, finder = Throttle(20, 600), vision.Finder()
+photo_limit, photo_day = Throttle(20, 600), Throttle(15, 86400)  # the daily one is for the online reader, whose free photos everyone shares
+finder = vision.Online() if os.getenv("PHOTO_MODEL") else vision.Finder()
 chat_limit, smart_limit, brain = Throttle(30, 600), Throttle(40, 86400), assistant.Brain()  # one person must not use up everyone's free messages
 
 
@@ -222,7 +229,7 @@ def ready(s: S):
     return {"ready": True, "dishes": len(s.cat.dishes), "quarantined": len(s.cat.quarantined), "taste_model": s.taste.degraded or "ok",
             "prices": {k: v if k != "stale" else len(v) for k, v in s.price_info.items()},
             "chat_model": brain.model if brain.on else "off (pattern rules only)",
-            "photo_model": "ok" if finder.ready else "off (run ml.build_photo_model)", "counters": s.counters}
+            "photo_model": (finder.model if finder.by else "ok") if finder.ready else "off (run ml.build_photo_model)", "counters": s.counters}
 
 
 # --- account and privacy ---
@@ -307,22 +314,46 @@ def get_pantry(s: S, uid: U):
 
 
 @app.post("/pantry/photo")
-async def pantry_photo(req: Request, uid: U):
+async def pantry_photo(req: Request, s: S, uid: U):
     """Guesses what is in a photo (JPEG, PNG or WebP as the request body). The photo is not saved, and nothing is added to the pantry."""
     if not finder.ready:
         raise Problem(503, "photo_off", "Reading photos is not set up here. You can still tap what you have.")
+    if finder.by and _said_yes(s, uid, "photo_online", finder.by) is not True:  # no photo leaves before that
+        raise Problem(403, "photo_ask", f"Reading a photo here sends it to {finder.by}. Please allow that first.")
     photo_limit.check(uid)
     data = bytearray()
     async for part in req.stream():
         data += part
         if len(data) > MAX_PHOTO:
             raise Problem(413, "too_large", "That photo is too large.")
+    if finder.by:
+        try:
+            photo_day.check(uid)
+        except Problem:
+            raise Problem(429, "photo_day", "You have used your photos for today. You can still tap what you have.") from None
     try:
         return {"found": await run_in_threadpool(finder.find, bytes(data))}
     except vision.BadPhoto:
+        photo_day.give_back(uid)
         raise Problem(422, "bad_photo", "We can't open that photo. Please try a JPG or PNG.") from None
     except vision.Busy:
+        photo_day.give_back(uid)
         raise Problem(503, "photo_busy", "Many photos are being read right now. Please try again in a minute.") from None
+    except vision.Resting:
+        photo_day.give_back(uid)
+        raise Problem(503, "photo_resting", "The free photo reader is resting. Please try again in a minute. If it still rests, its free photos for today are used up, so tap what you have.") from None
+
+
+@app.get("/pantry/photo")
+def photo_state(s: S, uid: U):
+    """Whether photos can be read here, who reads them (null: this server itself), and whether this person allowed that."""
+    return {"available": finder.ready, "provider": finder.by, "allowed": _said_yes(s, uid, "photo_online", finder.by) if finder.by else True}
+
+
+@app.put("/pantry/photo")
+def photo_choice(b: SmartIn, s: S, uid: U):
+    s.store.put(uid, "photo_online", {"allowed": b.allowed, "provider": finder.by, "at": time.time()})
+    return photo_state(s, uid)
 
 
 @app.put("/prices")
@@ -447,10 +478,14 @@ def swaps(pid: str, day: int, slot: Slot, dish: Slug, s: S, uid: U):
 
 
 # --- chat ---
-def _allowed(s: Service, uid: str) -> bool | None:
+def _said_yes(s: Service, uid: str, what: str, by: str) -> bool | None:
     """None: not asked yet. A yes counts only for the company it was given for, so a new one means asking again."""
-    said = s.kv(uid, "smart_chat")
-    return None if said.get("allowed") and said.get("provider") != brain.by else said.get("allowed")
+    said = s.kv(uid, what)
+    return None if said.get("allowed") and said.get("provider") != by else said.get("allowed")
+
+
+def _allowed(s: Service, uid: str) -> bool | None:
+    return _said_yes(s, uid, "smart_chat", brain.by)
 
 
 @app.post("/chat")
@@ -466,7 +501,10 @@ def chat(b: ChatIn, s: S, uid: U):
             smart_limit.check(uid)
         except Problem:
             smart = False  # the simple chat answers for the rest of the day
-    return assistant.talk(s, brain, uid, b.message, b.plan_id, [h.model_dump() for h in b.history], smart)
+    r = assistant.talk(s, brain, uid, b.message, b.plan_id, [h.model_dump() for h in b.history], smart)
+    if brain.on and ok is True and r["reply"] == assistant.SAFE_TEXT["unclear"] and r["source"] != "model":  # say why, not "I'm not sure"
+        r |= {"reply": assistant.TEXT["resting"], "link": "profile"}
+    return r
 
 
 @app.post("/chat/undo")
@@ -474,6 +512,14 @@ def chat_undo(b: TicketIn, s: S, uid: U):
     if not assistant.undo(s, uid, b.ticket):
         raise Problem(409, "changed_since", "Something was changed after that, so it can't be undone here. You can correct it on your profile or kitchen page.")
     return {"undone": True}
+
+
+@app.post("/chat/confirm")
+def chat_confirm(b: TicketIn, s: S, uid: U):
+    """The yes to a change that takes a protection away, such as removing an allergy."""
+    if not (r := assistant.confirm(s, uid, b.ticket)):
+        raise Problem(409, "changed_since", "Your answers changed after that, so nothing was saved. Please ask again.")
+    return r
 
 
 @app.get("/chat/smart")

@@ -3,7 +3,7 @@
 This file checks every action against the person's own words and our own lists, and then:
 - facts about the person or their kitchen are saved at once, and can be undone;
 - changes to the meals are only proposed, and wait for a yes;
-- an allergy, a health condition or a medicine can be added here and never taken away.
+- taking away a protection, such as an allergy or a health condition, is only proposed too, and needs its own yes.
 Any provider with an OpenAI-style address works (Groq, Ollama and others). Without one, or when it is down, the pattern rules in chat.py answer.
 """
 from __future__ import annotations
@@ -30,14 +30,16 @@ log = logging.getLogger("diet.assistant")
 SLOTS = ("breakfast", "lunch", "snack", "dinner")
 FACTS = ("allergy", "condition", "medicine", "pregnant", "breastfeeding", "past_eating_disorder", "dislike", "likes_again", "diet", "spice",
          "no_onion_garlic", "eats_onion_garlic", "no_root_vegetables", "eats_root_vegetables", "household", "weight", "goal", "activity",
-         "have", "used_up", "price")
-CHANGES = ("swap", "lock", "unlock", "eaten", "leave_out", "budget", "minutes", "cheaper", "quicker", "more_protein", "more_variety", "new_meals", "undo")
-ABOUT = ("request", "question", "medical_advice", "remove_safety", "distress", "other")
+         "have", "used_up", "price", "age", "height", "sex", "goal_weight", "pace", "region", "not_region",
+         "remove_allergy", "remove_condition", "remove_medicine", "not_pregnant", "not_breastfeeding", "no_past_eating_disorder", "look", "smart_chat_off")
+CHANGES = ("swap", "lock", "unlock", "eaten", "leave_out", "budget", "minutes", "cheaper", "quicker", "more_protein", "more_variety", "variety", "protein", "calories", "new_meals", "undo")
+LOOKUPS = ("find_dishes", "show", "profile_page", "new_plan")
+ABOUT = ("request", "question", "medical_advice", "distress", "other")
 _opt = lambda t: {"type": [t, "null"]}  # noqa: E731
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["actions", "about", "answer", "not_done"], "properties": {
     "actions": {"type": "array", "items": {"type": "object", "additionalProperties": False,
                                              "required": ["op", "quote", "name", "to", "day", "slot", "number"], "properties": {
-        "op": {"type": "string", "enum": [*FACTS, *CHANGES, "find_dishes"]}, "quote": {"type": "string"}, "name": _opt("string"), "to": _opt("string"),
+        "op": {"type": "string", "enum": [*FACTS, *CHANGES, *LOOKUPS]}, "quote": {"type": "string"}, "name": _opt("string"), "to": _opt("string"),
         "day": _opt("integer"), "slot": {"type": ["string", "null"], "enum": [*SLOTS, None]}, "number": _opt("number")}}},
     "about": {"type": "string", "enum": list(ABOUT)},
     "answer": {"type": "string"}, "not_done": {"type": "array", "items": {"type": "string"}}}}
@@ -52,24 +54,32 @@ condition(name: one of {", ".join(CONDITIONS)}); medicine(name: one of {", ".joi
 dislike(name: food they never want); likes_again(name: food they want back); diet(name: vegan, vegetarian, eggetarian or nonveg)
 spice(number: 0 none, 1 mild, 2 medium, 3 hot); no_onion_garlic; eats_onion_garlic; no_root_vegetables; eats_root_vegetables
 household(number: people eating); weight(number: kg now); goal(name: lose, maintain or gain; number: target kg if said)
-activity(name: sedentary, light, moderate or heavy); have(name, number: grams if said); used_up(name; also when FACTS does not list it); price(name, number: rupees per kg)
+activity(name: sedentary, light, moderate or heavy); age(number); height(number: cm, so turn feet and inches into cm)
+sex(name: male or female); goal_weight(number: kg); pace(number: kg a week); region and not_region(name: north, south, east or west Indian food)
+look(name: day or night, the colours of the app); smart_chat_off; have(name, number: grams if said); used_up(name; also when FACTS does not list it); price(name, number: rupees per kg)
+Taking something back, also when it was wrong or is over ("I'm not allergic to milk any more"):
+remove_allergy, remove_condition, remove_medicine(name: one item, or all); not_pregnant; not_breastfeeding; no_past_eating_disorder
 Changes to the planned meals:
 swap(day, slot, name: the dish to replace if said, to: the new dish if said); lock, unlock, eaten(day, slot); leave_out(name: food to skip in this plan only)
 budget(number: rupees per person per day); minutes(number: longest cooking time); cheaper; quicker; more_protein; more_variety
+variety(number: 1 to 3); protein(number: 1 is normal, 0.8 to 1.5); calories(number: how many more or fewer a day, -300 to 300)
 new_meals (only when they ask for a whole new plan); undo
-Looking something up: find_dishes(name: ingredient or null, number: longest minutes or null). Always use it when they ask what they can
+Looking something up: show(name: age, height, weight, sex, goal, activity, diet, spice, allergies, conditions, medicines, dislikes, household,
+regions, or all), when they ask what is saved about them, because FACTS does not hold most of it.
+profile_page: a doctor's approval, or a detail with no action here. new_plan: number of days, a strict budget, or no budget at all.
+find_dishes(name: ingredient or null, number: longest minutes or null). Always use it when they ask what they can
 cook, or for ideas or recipes. The app has many dishes that FACTS does not show, so never answer that yourself.
 
 about: request (they tell you something or want a change; the usual one), question (they ask something), other (small talk),
-or one of the three special ones below.
+or one of the two special ones below.
 
 Rules:
 - A swap needs no new dish: leave to null and the app picks one that fits. Do not ask which dish they want.
 - day is the number shown in FACTS. slot is breakfast, lunch, snack or dinner. For several meals, give one action each.
-- Use an action only for what the newest message really says. "I love peanuts" is not an allergy. "I am not allergic to milk" gives no action.
+- Use an action only for what the newest message really says. "I love peanuts" is not an allergy. Saying they are not allergic is remove_allergy.
   Facts about someone who does not eat these meals, such as a friend elsewhere, give no action. Family at home does count.
   An earlier message counts only when the newest one answers it, such as "yes".
-- Taking away an allergy, condition, medicine or safety limit is not possible here: about = remove_safety and no action for it.
+- Use remove_ and not_ actions only when they clearly ask for it or say it is no longer true. The app asks them to confirm.
 - Asking what to eat for an illness, about doses or symptoms: about = medical_advice. If they say they have it ("my thyroid problem"),
   still give the condition action.
 - Only for wanting to starve, purge or hurt themselves: about = distress. Allergies, illness, family news and food rules are requests.
@@ -92,15 +102,22 @@ CONDITION_NAMES = {"hypertension": "high blood pressure", "thyroid": "a thyroid 
                    "post_bariatric": "weight-loss surgery", "other": "another health condition"}
 MEDICINE_NAMES = {"insulin_or_sulfonylurea": "insulin or a sulfonylurea", "sglt2_inhibitor": "an SGLT2 inhibitor", "maoi": "an MAOI", "other": "another regular medicine"}
 DIET_NAMES = {"nonveg": "non-vegetarian"}
+ACTIVITY_NAMES = {"sedentary": "mostly sitting", "light": "on your feet a little", "moderate": "active", "heavy": "very active"}
 KIN = r"wife|husband|son|daughter|mother|father|mom|mum|dad|sister|brother|friend|kid|child|baby"
 SELF_ALLERGY = re.compile(r"\b(?:i am|i'?m|i have|i've(?: got)?|i got|mujhe|mujhko|main|mein|mera|my)\b[^.;!?\n]{0,60}\ballerg|^\s*allerg", re.I)
 NOT_ALLERGY = re.compile(r"\b(?:not|no|isn'?t|aren'?t|don'?t|never|nahi|nahin|without|if|think|maybe|anymore|used to|remove|delete|clear|hatao|hata|" + KIN + r")\b|\?", re.I)
 NO_ALLERGY = re.compile(r"\b(?:not|no|isn'?t|aren'?t|never|nahi|nahin|remove|delete)\b[^.;!?\n]{0,20}\ballerg|\?", re.I)
 COOK = re.compile(r"\b(?:what|which|something|anything|kya)\b[^.;!\n]{0,30}\b(?:cook|make|prepare|bana\w*)\b|\b(?:ideas?|recipes?|dish(?:es)?) (?:with|using)\b", re.I)
+MINE = re.compile(r"\b(?:what|which|show|tell|how|do you|kya|kitni|batao)\b.{0,40}\b(?:my|mera|meri)\s+(?:saved\s+)?(age|height|weight|goal|activity|diet|allerg(?:y|ies)|conditions?|medicines?|dislikes?)\b", re.I)
+ILL = re.compile(r"\b(?:my|i have|i've|mujhe|meri|mera)\s+(?:\w+\s+)?(diabetes|sugar|thyroid|pcos|pcod|high bp|high blood pressure|gout|high cholesterol|fatty liver|kidney disease|heart disease)\b(?!\s+(?:free|level|intake|craving))", re.I)
+ILL_KEYS = {"sugar": "diabetes", "pcod": "pcos", "high bp": "hypertension", "high blood pressure": "hypertension"}
+# Without the model, only a message that says this and nothing else is used.
+PLAIN = re.compile(r"\s*(?P<lead>(?:\w+ ){0,3})my (?P<what>height|age|weight)(?: (?:is|to|as|now|=))* (?P<n>\d+(?:\.\d+)?)\s*(?:cms?|kgs?|years?(?: old)?)?(?: now| please)?[.! ]*", re.I)
+NOT_PLAIN = re.compile(r"\b(?:not|want|wish|if|goal|target|was|never|don|like|get|bring|keep)\b", re.I)
 NOT_TO_SAY = re.compile(r"\b(?:safe(?:ly)?|allergen[- ]free|(?:nut|gluten|dairy|milk|egg|soy|peanut)[- ]free|cures?|treats?|diagnos\w*|dos(?:e|age))\b", re.I)
 NUMBERS = re.compile(r"\d[\d,.]*\s*(?:k?cal|calorie|kg|kilo)", re.I)
 GATEWAY = {"X-FreeLLM-Cache": "off", "X-FreeLLM-Compress": "off"}  # for a FreeLLMAPI gateway: keep no answers and change no words. Others ignore it
-TEXT = {"remove": "I can add allergies, health conditions and medicines here, but I never take them away. You can do that on your profile page.",
+TEXT = {"resting": "The smart chat is resting right now, so I only understand simple messages. You can change your answers on your profile page, or try again later.",
         "label": "I can't tell you whether a food is right for an allergy. Please check the label, and look at the dish page for what it lists."}
 
 
@@ -223,7 +240,10 @@ class Turn:
         self.notes: list[str] = []
         self.missed: list[str] = []
         self.dishes: list[dict] = []
-        self.link, self.heard_allergy = None, False
+        self.link, self.look, self.heard_allergy = None, None, False
+        self.ask: dict = {}  # profile answers that take a protection away: saved only after a yes
+        self.asks: list[tuple[str, str]] = []  # what will happen, and how it reads once it has happened
+        self.body: dict[str, tuple[str, str]] = {}  # the same two texts for age, sex, height and weight
 
     def get(self, k):
         return self.new.get(k, getattr(self.p, k))
@@ -263,6 +283,7 @@ class Turn:
             if k not in known:
                 return False
             if self.add(op + "s", k):
+                self.new["doctor"] = {}  # an earlier yes was not about this
                 self.done.append(f"Added {names.get(k, k.replace('_', ' '))} to your health answers")
             self.new["conditions_answered"] = True
         elif op in ("pregnant", "breastfeeding", "past_eating_disorder"):
@@ -306,12 +327,69 @@ class Turn:
             self.new["household"] = int(n)
             self.done.append(f"Cooking for {int(n)} now")
         elif op == "weight":
-            if (n := _num(a, 25, 300)) is None or abs(n - self.p.weight_kg) > max(8, 0.1 * self.p.weight_kg):
-                self.note("That weight is very different from your last one, so I did not save it. Please check it on your profile page.")
-                self.link = "profile"
+            if (n := _num(a, 25, 300)) is None:
                 return False
-            self.new["weight_kg"] = n
-            self.done.append("Saved your new weight")
+            if abs(n - self.p.weight_kg) > max(8, 0.1 * self.p.weight_kg):
+                self.ask["weight_kg"] = n
+                self.asks.append((f"Set your weight to {n:g} kg. That is very different from your last one", f"Set your weight to {n:g} kg"))
+            else:
+                self.set_body("weight_kg", n, "Save your new weight", "Saved your new weight")
+        elif op == "height":
+            if (n := _num(a, 100, 230)) is None:
+                self.note("I can save a height from 100 to 230 cm.")
+                return False
+            self.set_body("height_cm", n, f"Set your height to {n:g} cm", f"Set your height to {n:g} cm")
+        elif op == "age":
+            if (n := _num(a, 1, 110)) is None or n != int(n):
+                return False
+            self.set_body("age", int(n), f"Set your age to {int(n)}", f"Set your age to {int(n)}")
+        elif op == "sex":
+            if (n := name.lower()) not in ("male", "female"):
+                return False
+            if n != self.get("sex"):
+                self.set_body("sex", n, f"Set your sex to {n}", f"Set your sex to {n}")
+                self.new |= dict.fromkeys(("pregnant", "breastfeeding"), "no" if n == "male" else "unknown")
+        elif op in ("goal", "goal_weight", "pace") and self.get("eating_disorder_history") == "yes":
+            self.note("I keep your plan at eating well and regularly, without weight goals.")
+        elif op == "goal_weight":
+            if (n := _num(a, 25, 300)) is None:
+                return False
+            now = self.get("weight_kg")
+            self.new |= {"goal": "lose" if n < now else "gain" if n > now else "maintain", "goal_weight_kg": n if n != now else None}
+            self.done.append(f"Set your target weight to {n:g} kg")
+        elif op == "pace":
+            if (n := _num(a, 0.05, 1)) is None:
+                return False
+            self.new["rate_kg_week"] = min(n, 0.5)
+            self.done.append(f"Set your pace to {min(n, 0.5):g} kg a week")
+            if n > 0.5:
+                self.note("Half a kilo a week is the fastest pace here.")
+        elif op in ("region", "not_region"):
+            if (r := name.lower().removesuffix(" indian")) not in ("north", "south", "east", "west"):
+                return False
+            have = [x for x in self.get("regions") if x != r]
+            self.new["regions"] = have if op == "not_region" else [*have, r]
+            self.done.append(f"{'Took' if op == 'not_region' else 'Added'} {r.capitalize()} Indian food {'off' if op == 'not_region' else 'to'} your favourites")
+        elif op == "look":
+            self.look = {"day": "light", "light": "light", "night": "dark", "dark": "dark"}.get(name.lower())
+            if self.look:
+                self.note("Here is the night look." if self.look == "dark" else "Here is the day look.")
+            return self.look is not None
+        elif op == "smart_chat_off":
+            self.svc.store.put(self.uid, "smart_chat", {"allowed": False})
+            self.done.append("Turned the smart chat off. You can turn it on again in Settings")
+        elif op in ("remove_allergy", "remove_condition", "remove_medicine"):
+            return self.take_away(op, name)
+        elif op in ("not_pregnant", "not_breastfeeding", "no_past_eating_disorder"):
+            field = "eating_disorder_history" if op == "no_past_eating_disorder" else op.removeprefix("not_")
+            if self.get(field) == "yes":
+                self.ask[field] = "no"
+                self.asks.append({"pregnant": ("Note that you are not pregnant", "Noted that you are not pregnant"),
+                                  "breastfeeding": ("Note that you are not breastfeeding", "Noted that you are not breastfeeding")}.get(field, (
+                    "Remove the note about an eating disorder. Calories and weights will be shown again", "Removed the note about an eating disorder")))
+            else:
+                self.new[field] = "no"
+                self.done.append("Saved that answer")
         elif op == "goal":
             if name.lower() not in ("lose", "maintain", "gain"):
                 return False
@@ -321,7 +399,7 @@ class Turn:
             if name.lower() not in ("sedentary", "light", "moderate", "heavy"):
                 return False
             self.new["activity"] = name.lower()
-            self.done.append("Set your activity to " + {"sedentary": "mostly sitting", "light": "on your feet a little", "moderate": "active", "heavy": "very active"}[name.lower()])
+            self.done.append("Set your activity to " + ACTIVITY_NAMES[name.lower()])
         elif op == "have":
             if not key or a.get("number") is not None and _num(a, 1, 50_000) is None:
                 return False
@@ -340,6 +418,64 @@ class Turn:
                 return False
             self.prices[key] = n
             self.done.append(f"Set your price for {food} to Rs {n:g} a kilo")
+        return True
+
+    def set_body(self, field: str, value, will: str, did: str):
+        self.new[field], self.body[field] = value, (will, did)
+        self.done.append(did)
+
+    def take_away(self, op: str, name: str) -> bool:
+        """Removing an allergy, a condition or a medicine: only proposed here."""
+        field = {"remove_allergy": "allergies", "remove_condition": "conditions", "remove_medicine": "medicines"}[op]
+        names = {"allergies": ALLERGY_NAMES, "conditions": CONDITION_NAMES, "medicines": MEDICINE_NAMES}[field]
+        where = "allergies" if field == "allergies" else "health answers"
+        self.heard_allergy |= field == "allergies"
+        have, low = self.ask.get(field, self.get(field)), name.lower().strip()
+        other = [x for x in self.p.unlisted_allergies if low in ("", "all") or x.lower() == low] if field == "allergies" else []
+        gone = have if low in ("", "all") else [k for k in have if k in (allergens(name, self.mt, self.svc.cat) if field == "allergies" else [low.replace(" ", "_")])]
+        if not gone and not other:
+            key = self.mt.ingredient(name) if field == "allergies" and name else None
+            if key in self.get("dislikes"):  # a food with no allergen label, kept out by name
+                return self.fact({"op": "likes_again", "name": name})
+            self.note(f"{name.capitalize() if low not in ('', 'all') else 'Nothing'} is {'not ' if low not in ('', 'all') else ''}in your {where}.")
+            return True
+        self.ask[field] = [k for k in have if k not in gone]
+        if other:
+            self.ask["unlisted_allergies"] = [x for x in self.p.unlisted_allergies if x not in other]
+        what = pl_list([*(names.get(k, k.replace("_", " ")) for k in gone), *other])
+        self.asks.append((f"Remove {what} from your {where}" + (f". Meals can have {'it' if len(gone) + len(other) == 1 else 'them'} again" if field == "allergies" else ""),
+                          f"Removed {what} from your {where}"))
+        return True
+
+    def show(self, a: dict) -> bool:
+        """Reads back what is saved. The words come from here, so the model never sees them."""
+        p, hidden = self.p, self.p.eating_disorder_history == "yes"
+        lines = lambda x, names, none: pl_list([names.get(k, k.replace("_", " ")) for k in x]) if x else none  # noqa: E731
+        say = {"age": f"Your age is {p.age}.", "height": f"Your height is {p.height_cm:g} cm.", "weight": "I don't show weights for you." if hidden else f"Your weight is {p.weight_kg:g} kg.",
+               "sex": f"Your sex is set to {p.sex}.", "goal": "Your goal is to eat well and regularly." if hidden else "Your goal is " + {"lose": "to lose some weight", "gain": "to gain some weight"}.get(
+                   p.goal, "to stay at about this weight") + (f", to {p.goal_weight_kg:g} kg." if p.goal_weight_kg else "."),
+               "activity": "Your activity is " + ACTIVITY_NAMES[p.activity] + ".", "diet": f"Your diet is {DIET_NAMES.get(p.diet, p.diet)}.", "spice": f"Your spice level is {('no chilli', 'mild', 'medium', 'hot')[p.max_spice]}.",
+               "allergies": f"Your allergies: {lines([*p.allergies, *p.unlisted_allergies], ALLERGY_NAMES, 'none saved')}.", "conditions": f"Your health conditions: {lines(p.conditions, CONDITION_NAMES, 'none saved')}.",
+               "medicines": f"Your medicines: {lines(p.medicines, MEDICINE_NAMES, 'none saved')}.",
+               "dislikes": f"Always left out: {lines(p.dislikes, {k: self.svc.cat.ingredients[k].name for k in p.dislikes if k in self.svc.cat.ingredients}, 'nothing')}.",
+               "household": f"You cook for {p.household}.", "regions": f"Favourite cooking: {lines(p.regions, {r: r.capitalize() + ' Indian' for r in p.regions}, 'all regions')}."}
+        want = str(a.get("name") or "").lower().strip()
+        want = {"allergy": "allergies", "condition": "conditions", "medicine": "medicines", "region": "regions", "dislike": "dislikes"}.get(want, want)
+        self.heard_allergy |= want in ("allergies", "all")
+        if want != "all" and want not in say:
+            return False
+        for t in say.values() if want == "all" else [say[want]]:
+            self.note(t)
+        self.link = "profile" if want == "all" else self.link
+        return True
+
+    def lookup(self, a: dict) -> bool:
+        if a["op"] == "find_dishes":
+            return self.find(a)
+        if a["op"] == "show":
+            return self.show(a)
+        self.link = "plan" if a["op"] == "new_plan" else "profile"
+        self.note("You choose the days and a strict or open budget when you make a new plan." if self.link == "plan" else "That one needs you on your profile page.")
         return True
 
     def note(self, t: str):
@@ -376,6 +512,8 @@ class Turn:
                               "cheaper": ("budget_per_day", round(0.85 * (s.get("budget_per_day") or 120))),
                               "quicker": ("max_minutes", max(15, s.get("max_minutes", 60) - 15)),
                               "more_protein": ("protein_boost", min(1.5, round(s.get("protein_boost", 1.0) + 0.2, 1))),
+                              "variety": ("variety", _num(a, 1, 3)), "protein": ("protein_boost", _num(a, 0.8, 1.5)),
+                              "calories": ("calorie_adjust", None if self.p.eating_disorder_history == "yes" else _num(a, -300, 300)),
                               "more_variety": ("variety", min(3, s.get("variety", 2) + 1))}[op]
             if value is None:
                 return False
@@ -409,14 +547,37 @@ class Turn:
             if op in FACTS and not trust and not really_said(str(a.get("quote") or ""), self.said):  # not something they said, so it is not saved
                 self.missed.append(str(a.get("name") or op.replace("_", " ")))
                 continue
-            if not (self.fact(a) if op in FACTS else self.change(a) if op in CHANGES else op == "find_dishes" and self.find(a)):
+            if not (self.fact(a) if op in FACTS else self.change(a) if op in CHANGES else op in LOOKUPS and self.lookup(a)):
                 self.missed.append(str(a.get("quote") or a.get("name") or op.replace("_", " ")))
         if any(e["op"] == "undo" for e in self.edits):
             self.edits = [{"op": "undo"}]
 
+    def guard(self):
+        """A new age, sex, height or weight that lifts a stop needs its own yes, like taking an allergy away."""
+        moved = [f for f in self.body if f in self.new]
+        try:
+            now = Profile(**(self.p.model_dump() | self.new))
+            old, now = assess(self.svc.current(self.uid, self.p)), assess(now if "weight_kg" in self.new else self.svc.current(self.uid, now))
+        except ValidationError:
+            return
+        if moved and {b.code for b in old.blocks} - {b.code for b in now.blocks}:
+            for f in moved:
+                self.ask[f] = self.new.pop(f)
+                self.asks.append(self.body[f])
+                self.done.remove(self.body[f][1])
+
+    def propose(self) -> dict | None:
+        """Keeps what needs a yes on the server, so only what was shown can be saved."""
+        if not self.ask:
+            return None
+        ticket, now = uuid.uuid4().hex, self.p.model_dump(mode="json")
+        self.svc.store.put(self.uid, "chat_ask", {"id": ticket, "set": self.ask, "was": {k: now[k] for k in self.ask}, "did": [d for _, d in self.asks]})
+        return {"id": ticket, "say": [w for w, _ in self.asks]}
+
     def save(self) -> str | None:
         """Saves the facts together and keeps what was there before, for one undo."""
         svc, uid, get = self.svc, self.uid, lambda k: (self.svc.store.get(self.uid, k) or (None,))[0]
+        self.guard()
         kinds = [k for k, on in (("profile", self.new), ("weights", "weight_kg" in self.new), ("weight_said", "weight_kg" in self.new),
                                  ("pantry", self.pantry != svc.kv(uid, "pantry")), ("prices", self.prices != svc.kv(uid, "prices"))) if on]
         if not kinds:
@@ -424,11 +585,13 @@ class Turn:
         was = self.p
         try:
             now = Profile(**(self.p.model_dump() | self.new))
-        except ValidationError as e:
-            self.done, self.edits = [], []
+        except ValidationError as e:  # numbers that can't be right together: leave those out and keep the rest, such as an allergy
             self.note(str(e.errors()[0]["msg"]).removeprefix("Value error, "))
             self.link = "profile"
-            return None
+            numbers = [f for f in ("height_cm", "weight_kg", "goal", "goal_weight_kg") if f in self.new]
+            self.new = {k: v for k, v in self.new.items() if k not in numbers}
+            self.done = [d for d in self.done if d not in {self.body[f][1] for f in numbers if f in self.body} and not d.startswith(("Set your goal", "Set your target"))]
+            return self.save() if numbers else None
         before = {k: get(k) for k in kinds}
         if self.new:
             svc.save_profile(uid, now)
@@ -464,10 +627,22 @@ def undo(svc, uid: str, ticket: str) -> bool:
     return True
 
 
+def confirm(svc, uid: str, ticket: str) -> dict | None:
+    """Saves what `propose` kept, after the person's yes. None when it is not the latest question or those answers changed since."""
+    kept = svc.kv(uid, "chat_ask")
+    t = Turn(svc, uid, None, "")
+    now = t.p.model_dump(mode="json")
+    if kept.get("id") != ticket or any(now[k] != v for k, v in kept["was"].items()):
+        return None
+    svc.store.put(uid, "chat_ask", {})
+    t.new, t.done = kept["set"], kept["did"]
+    return _reply(svc, t, t.save(), "", "rules", [])
+
+
 def talk(svc, brain: Brain, uid: str, message: str, pid: str | None, history: list[dict], smart: bool) -> dict:
     p, (doc, v) = svc.profile(uid), svc.plan(uid, pid) if pid else (None, 0)
     out = {"source": "rules", "reply": "", "done": [], "undo": None, "edits": [], "summary": [], "missed": [], "dishes": [], "link": None,
-           "plan_version": v, "applied": False}
+           "confirm": None, "look": None, "plan_version": v, "applied": False}
     if DISTRESS.search(message):  # answered here, and never sent anywhere
         svc.count("chat_safety")
         return out | {"source": "safety", "reply": SAFE_TEXT["distress"]}
@@ -478,9 +653,9 @@ def talk(svc, brain: Brain, uid: str, message: str, pid: str | None, history: li
     upset = got["about"] == "distress"  # the words of care come first, but a model can be wrong, so plain facts are not dropped
     t = Turn(svc, uid, doc, "  ".join([*(h["text"] for h in history if h["role"] == "user"), message]))
     t.run([a for a in got["actions"] if not upset or a["op"] in FACTS and a["op"] not in ("weight", "goal")])
-    if got["about"] != "remove_safety" and not t.heard_allergy and SELF_ALLERGY.search(message) and not NOT_ALLERGY.search(message):
+    if not t.heard_allergy and SELF_ALLERGY.search(message) and not NOT_ALLERGY.search(message):
         t.run(said_allergies(message, svc.match, svc.cat), trust=True)  # the model overlooked it; the plain rules do not
-    if got["about"] != "remove_safety" and not t.heard_allergy and re.search(r"\ballerg", message, re.I) and not NO_ALLERGY.search(message):
+    if not t.heard_allergy and re.search(r"\ballerg", message, re.I) and not NO_ALLERGY.search(message):
         t.note("I did not save an allergy from this. If someone who eats these meals has one, please add it on your profile page.")
         t.link = "profile"
     if got["about"] == "question" and not got["actions"] and COOK.search(message):  # it should have looked in our list
@@ -488,15 +663,19 @@ def talk(svc, brain: Brain, uid: str, message: str, pid: str | None, history: li
         most = re.search(r"(\d{1,3})\s*min", message)
         if food:
             t.find({"name": food, "number": int(most[1]) if most else None})
+    if got["about"] == "question" and not got["actions"] and (m := MINE.search(message)):  # it can't know this, but we do
+        t.show({"name": m[1]})
+    if got["about"] == "medical_advice" and not any(a["op"] == "condition" for a in got["actions"]) and (m := ILL.search(message)) \
+            and not re.search(r"\b(?:not|no|don'?t|nahi|if|" + KIN + r")\b", message, re.I):
+        t.run([{"op": "condition", "name": ILL_KEYS.get(m[1].lower(), m[1])}], trust=True)
+    shown = any(a["op"] in ("show", "profile_page", "new_plan") for a in got["actions"]) or got["about"] == "question" and not got["actions"] and bool(MINE.search(message))
     ticket = t.save()
     say = re.sub(r"\s*[\u2013\u2014]\s*", ", ", got["answer"]).strip()[:700]
     if upset:
         say = SAFE_TEXT["distress"]
     elif got["about"] == "medical_advice":
         say = SAFE_TEXT["medical"]
-    elif got["about"] == "remove_safety":
-        say, t.link = TEXT["remove"], "profile"
-    elif got["about"] == "request" and (t.done or t.edits) and "?" not in say:
+    elif t.asks or t.look or shown or got["about"] == "request" and (t.done or t.edits) and "?" not in say:
         say = ""  # the list of what was done says it already, and only that list is certain
     elif NOT_TO_SAY.search(say):
         say = TEXT["label"]
@@ -504,7 +683,7 @@ def talk(svc, brain: Brain, uid: str, message: str, pid: str | None, history: li
         say = "I don't show calories or weights for you."
     if t.dishes:
         say = "These fit your profile:"  # the list is ours, so the words around it are too
-    return out | _reply(svc, t, ticket, say, "safety" if upset or got["about"] in ("medical_advice", "remove_safety") else "model",
+    return out | _reply(svc, t, ticket, say, "safety" if upset or got["about"] == "medical_advice" else "model",
                         t.missed if got["about"] != "request" else [*t.missed, *(m for m in got["not_done"] if m not in t.missed)])
 
 
@@ -516,6 +695,11 @@ def _simple(svc, uid: str, message: str, doc: dict | None) -> dict:
         rest = parse(message, svc.match, doc["settings"] if doc else {}, 0, 7)["missed"]
         svc.count("chat_allergy")
         return _reply(svc, t, t.save(), "", "rules", [*t.missed, *rest])
+    if (m := PLAIN.fullmatch(message)) and not NOT_PLAIN.search(m["lead"]):
+        t = Turn(svc, uid, doc, message)
+        t.run([{"op": m["what"].lower(), "number": float(m["n"])}], trust=True)
+        svc.count("chat_plain")
+        return _reply(svc, t, t.save(), "", "rules", t.missed)
     s = doc["settings"] if doc else {}
     got = parse(message, svc.match, s, date.fromisoformat(doc["start"]).weekday() if doc else 0, s.get("days", 7), svc.today_index(doc) if doc else 0)
     svc.count(f"chat_{got['source']}_{'ok' if got['edits'] else 'none'}")
@@ -526,7 +710,8 @@ def _simple(svc, uid: str, message: str, doc: dict | None) -> dict:
 
 def _reply(svc, t: Turn, ticket: str | None, say: str, source: str, missed: list[str]) -> dict:
     words = [say, *t.notes]
-    if not any(words) and not t.done and not t.edits:
+    if not any(words) and not t.done and not t.edits and not t.asks and not t.look:
         words = [SAFE_TEXT["unclear"]]
     return {"source": source, "reply": " ".join(w for w in words if w), "done": t.done, "undo": ticket, "edits": t.edits,
-            "summary": [svc.describe(e, t.doc) for e in t.edits], "missed": missed, "dishes": t.dishes, "link": t.link}
+            "summary": [svc.describe(e, t.doc) for e in t.edits], "missed": missed, "dishes": t.dishes, "link": t.link,
+            "confirm": t.propose(), "look": t.look}

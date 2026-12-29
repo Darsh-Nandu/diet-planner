@@ -62,20 +62,20 @@ function Cook({ plan, day, later }: { plan: Plan; day: number; later: boolean })
   return (
     <>
       <Blocked state={state} /><Outdated state={state} /><Unwanted state={state} />
-      <div className="now">
-        <div className="cloth now-plate"><div>
+      <div className="now cloth"><div className="frame">
+        <div className="now-plate">
           <div className="now-dish"><Plate key={meal?.slot} items={meal ? byWeight(meal.items) : []} size={92} px={wide ? 4 : 3} eaten={meal?.eaten} busy={meal ? state.busy.has(spotId(day, meal.slot)) : false} />{meal && <Marks m={meal} />}</div>
           <div className="scene-day" role="group" aria-label={later ? "Meals on the first day" : "Meals today"}>{meals.map((m) => <button key={m.slot} type="button" className="tool" aria-pressed={m === meal} onClick={() => setPick(m.slot)}>{m.eaten && <Icon name="check" px={1} />}{cap(m.slot)}{m.eaten && <span className="sr">, eaten</span>}</button>)}</div>
-        </div></div>
+        </div>
         <div className="now-text">
           <p className="now-day">{later ? "Your plan starts " : ""}{weekday(d.date)}, {dayMonthLong(d.date)}</p>
           {meal ? <One plan={plan} day={day} meal={meal} tag={later ? "First meal" : meal === next ? "Cook next" : SLOTS.indexOf(meal.slot) < slotAt() ? "Earlier today" : "Later today"} later={later} onNext={next && next !== meal ? { slot: next.slot, go: () => setPick(next.slot) } : null} onAte={() => setPick(meal.slot)} />
             : <><h1>That is all for today</h1><p className="lead">{after ? `Tomorrow starts with ${names(after.meals[0])}, ${handsOn(after.meals[0])} min of hands-on work.` : "This was the last day of your plan."}</p><a className="btn btn-main btn-big" href={after ? `#/meals?day=${after.day}&slot=${after.meals[0].slot}` : "#/start"}>{after ? "See tomorrow" : "Plan the next days"} <Icon name="right" /></a></>}
         </div>
-      </div>
+      </div></div>
       {soak.length > 0 && <section className="frame block"><h2>Start this today</h2><ul className="now-list soak">{soak.map((x) => (
         <li key={x.date + x.slot + x.dish}><a href={`#/dish/${x.dish}`}><span><b>{x.name}</b><small>For {x.date === today() ? "today's" : x.date === addDays(today(), 1) ? "tomorrow's" : `${weekday(x.date)}'s`} {x.slot}. It needs {waiting(x.ahead)}, so begin by {clock(x.hour)}.</small></span><em>Recipe <Icon name="right" /></em></a></li>))}</ul></section>}
-      <section className="frame block"><h2>{phone ? "Also" : "Also here for you"}</h2><ul className="places">{rows.map((r) => <li key={r.name}><a href={`#/${r.to}`}><Icon name={r.icon} px={2} /><b>{r.name}</b><span>{r.say}</span></a></li>)}</ul></section>
+      <section className="frame block"><h2>{phone ? "Also" : "Also here for you"}</h2><ul className="places places-row">{rows.map((r) => <li key={r.name}><a href={`#/${r.to}`}><Icon name={r.icon} px={2} /><b>{r.name}</b><span>{r.say}</span></a></li>)}</ul></section>
     </>
   );
 }

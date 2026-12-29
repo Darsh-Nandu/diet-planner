@@ -47,7 +47,7 @@ what it understood. You can try the live copy, or run all of it on your own comp
 | **Budget in rupees** | Set an amount for one person for one day. Costs are shown as a range, and you can enter your own prices. |
 | **Clear clashes** | If a plan is impossible, you are told why and what would make it work, such as "raise the budget to about Rs 36". |
 | **Your kitchen first** | Food you have is used and left off the list. Eating a meal takes its ingredients out of your kitchen. |
-| **Kitchen from a photo** | Take a picture of a shelf or basket. A model on your computer suggests what it sees, and you confirm. |
+| **Kitchen from a photo** | Take a picture of a shelf or basket. A model on your computer, or a free online AI if you allow it, suggests what it sees, and you confirm. |
 | **Indian food rules** | Vegan, vegetarian, with egg or non-vegetarian. No onion or garlic, no roots, no chilli. |
 | **Soaking on time** | Rajma, idli and other dishes that need hours of soaking or fermenting are planned only if you can still start. |
 | **Learns your taste** | Likes, swaps and cooked dishes shape the next plan. You can see what it learned, and delete it. |
@@ -126,13 +126,16 @@ Open http://localhost:5190/?as=everyday for a normal week. Other people to try: 
 
 ### Adding food from a photo
 
-This is optional. It downloads 614 MB once. Without it the photo button is hidden.
+This is optional, and without it the photo button is hidden. There are two ways. The first keeps photos on your computer and downloads 614 MB once:
 
 ```bash
 uv run python -m ml.build_photo_model
 ```
 
-Reading a photo takes about 10 seconds and up to 2.6 GB of memory for a moment. Photos are never saved.
+It takes about 10 seconds and up to 2.6 GB of memory for a moment. Photos are never saved.
+
+The second suits small servers. Set `PHOTO_MODEL` to a model that reads pictures, and photos go to that service, but only after each person says
+yes. The place and time hidden in a photo are removed first. The live copy works this way, with Groq's free 100 photos a day for everyone.
 
 ## How it works
 
@@ -218,12 +221,15 @@ taste. [docs/MODELS.md](docs/MODELS.md) has the numbers.
 | btw I'm allergic to peanuts | Saved to your allergies at once. Planned meals with peanuts are blocked, and one button replaces them |
 | I hate karela, and I have 2 kg atta | Both are saved, with one Undo |
 | no brinjal this week and budget 90 | Both changes are shown. Your meals change only after you say yes |
+| change my height to 190 | Saved, with an Undo |
+| I'm not allergic to milk any more | Asks you to confirm before it is removed |
 | what can I cook with paneer? | Real dishes from the list that fit your profile |
 
 A language model turns the message into actions from a fixed list. Then plain code takes over:
 
 - A fact is saved only if the words the model points to are really in your messages.
-- It can add an allergy, a health condition or a medicine. It can **never remove one**.
+- It can change every answer in your profile. Changes save at once with an Undo, but **taking a protection away**, such as an allergy
+  or a health condition, is shown first and saved only after a yes.
 - Foods it does not know are named, not guessed. It never says that a food is safe.
 - Messages about self-harm or starving are answered by the app and never sent out.
 - If the model is off, slow or out of free messages, simple patterns answer. They still save a plainly stated allergy.
@@ -240,7 +246,9 @@ description. Clear finds are ticked for you, doubtful ones are offered as "maybe
 | Sure | 46 | 7 |
 | Maybe | 13 | 22 |
 
-Expect worse in real use: the limits were set on these same photos, and most show market stalls, not Indian kitchens.
+The online way (Qwen 3.8 on Groq) found 58 of the 73 with 8 wrong, in about a second each. It does not mark where things are in the photo.
+
+Expect worse in real use: both were set up on these same photos, and most show market stalls, not Indian kitchens.
 It is good at fruit and vegetables in plain sight and weak at dals and spices.
 
 ## Architecture
@@ -265,7 +273,7 @@ flowchart LR
 | Planner | OR-Tools CP-SAT | Picks dishes and portions, explains clashes |
 | Dishes | Text and CSV files | 178 dishes, 118 ingredients, checked when the app starts |
 | Taste | NumPy | Learns one person's taste and says how sure it is |
-| Photos | OWLv2, ONNX Runtime | Suggests ingredients, on your computer |
+| Photos | OWLv2, ONNX Runtime, or an online model | Suggests ingredients, on your computer or with your yes online |
 | Server | FastAPI, Pydantic | Checks every value before it reaches the planner |
 | Storage | SQLAlchemy, SQLite | Encrypted, versioned, with undo |
 | Web page | React, TypeScript, Vite | No UI library. All pictures are painted by code. |
@@ -320,7 +328,7 @@ docs/             models, research and behaviour
 
 ## Before any public launch
 
-The live copy is a small test server with no backups, and photo reading is off there. These things are missing before
+The live copy is a small test server with no backups. These things are missing before
 strangers should rely on it:
 
 - A cook and a dietitian must check the 178 dishes, and someone must review the allergen labels.
@@ -347,6 +355,8 @@ All are optional on your own computer. Set them in the environment.
 | `SOLVER_WORKERS` | `6` | Threads for the solver |
 | `CHAT_API_KEY` | Off | Turns the smart chat on. A free key from [Groq](https://console.groq.com/keys) works |
 | `CHAT_API_URL`, `CHAT_MODEL` | Groq, `openai/gpt-oss-120b` | Any service with an OpenAI-style API, also Ollama on your own computer or a [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) gateway. The live copy uses a gateway limited to Groq and Cloudflare |
+| `PHOTO_MODEL` | Off | Reads kitchen photos online with this model, such as `qwen/qwen3.8-27b` on Groq. It uses the chat's address and key unless `PHOTO_API_URL` and `PHOTO_API_KEY` are set |
+| `PHOTO_PROVIDER` | `Groq` | The company named when people are asked about photos. A new name means asking again |
 | `CHAT_PROVIDER` | `Groq` | The company names people see when they are asked. A new name means everyone is asked again |
 
 <details>
@@ -362,11 +372,12 @@ same API is under `/api` and its docs are hidden.
 | `GET /profile`, `PUT /profile` | Body, health, diet, allergies, taste and household |
 | `GET /targets` | Nutrition targets and what the safety rules decided |
 | `GET /pantry`, `PUT /pantry`, `POST /pantry/photo` | What is at home, and guesses from a photo |
+| `GET /pantry/photo`, `PUT /pantry/photo` | Who reads photos, and whether this person allowed it |
 | `PUT /prices` | Your own prices |
 | `POST /plans`, `GET /plans`, `GET /plans/{id}` | Make, list and read plans |
 | `POST /plans/{id}/edits` | Swap, lock, mark as eaten, change settings, undo |
 | `GET /plans/{id}/swaps` | Other dishes that fit |
-| `POST /chat`, `POST /chat/undo` | Save what a message says, propose changes to meals, or take it back |
+| `POST /chat`, `/chat/confirm`, `/chat/undo` | Save what a message says, say yes to a proposed removal, or take it back |
 | `GET /chat/smart`, `PUT /chat/smart` | Whether messages may go to the language model |
 | `GET /plans/{id}/shopping-list` | One list for the household |
 | `GET /ingredients`, `GET /dishes/{id}`, `GET /recommendations` | Food |
@@ -411,7 +422,7 @@ uv run python -m app.prices prices.csv
 |:--|:--|
 | There is no built page yet | Run `npm --prefix web run build` |
 | "We could not fit ..." | Change what the message names. Any one of the listed changes is enough if it says so. |
-| No photo button | Run `uv run python -m ml.build_photo_model`, then restart |
+| No photo button | Run `uv run python -m ml.build_photo_model`, or set `PHOTO_MODEL`, then restart |
 | Data locked | The key does not match the database. Put the old `data/dev.key` or `DIET_KEY` back. |
 | Port 8000 is in use | Add `--port 8001` in place of `--port 8000` |
 
@@ -426,7 +437,7 @@ uv run python -m app.prices prices.csv
 | Work on the page with test data | `npm --prefix web run demo` |
 | Work on the page with your own server | `npm --prefix web run dev` |
 
-There are 259 server tests and 32 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
+There are 282 server tests and 33 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
 messages (also with a language model that misbehaves), encryption, undo and plans for randomly made people, each checked rule by rule. The page tests fail if
 a dish or ingredient has no drawing. GitHub runs them on every push, except the one that
 needs the downloaded photo model.
