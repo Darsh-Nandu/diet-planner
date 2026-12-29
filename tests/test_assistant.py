@@ -324,15 +324,15 @@ BROKEN = [(500, "{}"), (401, "{}"), (200, "not json"), (200, "{}"), (200, '{"abo
 def test_height_age_and_weight_work_without_the_model(client, ai):
     ai.status = 429
     for text, field, value in (("chnage my height to 190", "height_cm", 190), ("My age is 41.", "age", 41), ("set my weight to 67 kg", "weight_kg", 67)):
-        main.brain.rest_until = 0
+        main.brain.rest.clear()
         r = ai.chat(text)
         assert me(client)[field] == value and r["done"] and r["undo"], text
     before = me(client)
     for text in ("I want my weight to 60", "do not change my height to 150", "increase my weight by 30", "my mother's height is 150", "if my height is 150 what then"):
-        main.brain.rest_until = 0
+        main.brain.rest.clear()
         ai.chat(text)
         assert me(client) == before, text
-    main.brain.rest_until = 0
+    main.brain.rest.clear()
     r = ai.chat("we enjoy food from the south")
     assert "resting" in r["reply"] and r["link"] == "profile"
 
@@ -340,10 +340,60 @@ def test_height_age_and_weight_work_without_the_model(client, ai):
 def test_the_simple_chat_answers_when_the_model_cannot(client, ai):
     p = make(client)
     for ai.status, ai.raw in BROKEN:
-        main.brain.rest_until = 0
+        main.brain.rest.clear()
         r = ai.chat("no brinjal and budget 150", p)
         assert r["source"] == "rules" and len(r["edits"]) == 2, (ai.status, ai.raw)
     assert len(ai.sent) == len(BROKEN)
+
+
+def test_asking_for_the_list_is_not_taken_as_a_missed_allergy(client, ai):
+    client.put("/profile", json={**BASE, "allergies": ["milk"]})
+    ai.say(about="question", answer="I can't see that.")
+    r = ai.chat("Ok so check my current list of allergies and tell me which allergies i have")
+    assert r["reply"] == "Your allergies: milk." and r["link"] is None
+
+
+def test_the_second_model_helps_when_the_first_is_out(client, monkeypatch):
+    asked = []
+
+    def answer(req):
+        asked.append(json.loads(req.content)["model"])
+        good = json.dumps({"about": "request", "actions": [act("spice", "mild", number=1)], "answer": "", "not_done": []})
+        return httpx.Response(429 if asked[-1] == "big" else 200, headers={"retry-after": "60"}, json={"choices": [{"message": {"content": good}}]})
+    monkeypatch.setenv("CHAT_API_KEY", "k")
+    monkeypatch.setenv("CHAT_MODEL", "big, small")
+    monkeypatch.setattr(main, "brain", assistant.Brain(httpx.Client(transport=httpx.MockTransport(answer))))
+    client.put("/profile", json=BASE)
+    client.put("/chat/smart", json={"allowed": True})
+    for _ in range(2):
+        assert client.post("/chat", json={"message": "keep it mild"}).json()["source"] == "model"
+    assert asked == ["big", "small", "small"]  # the first one rests
+
+
+def test_allergies_can_be_read_and_told_without_the_model(client, ai):
+    client.put("/profile", json={**BASE, "allergies": ["milk"]})
+    ai.status = 429
+    for text in ("Ok so check my current list of allergies and tell me which allergies i have", "which allergies do I have?", "show my allergies"):
+        r = ai.chat(text)
+        assert r["reply"] == "Your allergies: milk." and r["missed"] == [], text
+    r = ai.chat("Ok so i have allergy from onion add that")
+    assert me(client)["dislikes"] == ["onion"] and r["done"] and r["undo"] and r["missed"] == []
+    ai.chat("i have allergy from peanuts and egg please add it to my list")
+    assert set(me(client)["allergies"]) == {"milk", "peanut", "egg"}
+    assert "budget 90" in ai.chat("I am allergic to milk, budget 90")["missed"]  # a real wish is never dropped in silence
+    client.put("/profile", json=BASE)
+    for text, food in (("add peanut allergy", "peanut"), ("please add milk to my allergies", "milk"), ("i have egg allergy", "egg"), ("mark soya as allergy", "soy")):
+        r = ai.chat(text)
+        assert food in me(client)["allergies"] and r["missed"] == [], text
+    for text in ("allergy list", "meri allergy batao", "do i have any allergy"):
+        assert ai.chat(text)["reply"].startswith("Your allergies: "), text
+    assert "nothing was saved" in ai.chat("no brinjal and I am allergic to mustard")["reply"]  # not an answer about meals
+    r = ai.chat("I am allergic to zorblax")
+    assert "nothing was saved" in r["reply"] and r["missed"] == [] and r["link"] == "profile"
+    before = me(client)
+    for text in ("can you check if I am allergic to egg", "tell my friend I have allergies to soy?", "remove my milk allergy"):
+        ai.chat(text)
+        assert me(client) == before, text
 
 
 def test_it_rests_after_the_free_messages_run_out(client, ai):

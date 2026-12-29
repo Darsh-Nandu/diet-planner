@@ -22,7 +22,7 @@ from pydantic import ValidationError
 
 
 from app.catalogue import ALLERGENS
-from app.chat import DISTRESS, EDITS, JOIN, MAX_EDITS, SAFE_TEXT, UNSAFE, Matcher, parse
+from app.chat import DISTRESS, EDITS, JOIN, MAX_EDITS, SAFE_TEXT, UNSAFE, Matcher, _not_used, parse
 from app.safety import assess
 from app.schemas import CONDITIONS, MEDICINES, Profile
 
@@ -107,6 +107,10 @@ KIN = r"wife|husband|son|daughter|mother|father|mom|mum|dad|sister|brother|frien
 SELF_ALLERGY = re.compile(r"\b(?:i am|i'?m|i have|i've(?: got)?|i got|mujhe|mujhko|main|mein|mera|my)\b[^.;!?\n]{0,60}\ballerg|^\s*allerg", re.I)
 NOT_ALLERGY = re.compile(r"\b(?:not|no|isn'?t|aren'?t|don'?t|never|nahi|nahin|without|if|think|maybe|anymore|used to|remove|delete|clear|hatao|hata|" + KIN + r")\b|\?", re.I)
 NO_ALLERGY = re.compile(r"\b(?:not|no|isn'?t|aren'?t|never|nahi|nahin|remove|delete)\b[^.;!?\n]{0,20}\ballerg|\?", re.I)
+LISTED = re.compile(r"\b(?:what|which|show|tell|check|see|list|read|batao|dikhao|kya|kaunsi)\b.{0,60}\ballerg(?:y|ies)\b(?!\s+(?:to|from|se)\b)|\ballerg(?:y|ies)\s+(?:list|batao|dikhao|bata)\b|\bdo i have\b.{0,12}\ballerg(?:y|ies)\b(?!\s+(?:to|from))", re.I)
+SMALL = frozenset("ok okay so hi hey hello btw by the way and also actually i im i'm ive i've have got am an a my please pls plz note that this it just add put save mark include as to from in into too now list profile".split())
+TOLD = re.compile(r"\b(?:add|put|save|note|mark|include)\s+(?!that|this|it\b)(.+?)\s+(?:(?:to|in|into|as|under)\s+)?(?:an?\s+|my\s+)?(?:list of\s+)?allerg(?:y|ies)\b", re.I)
+TAIL = re.compile(r"(?:[\s,]+(?:please|pls|plz|add|save|note|that|this|it|too|also|now|ok|okay|to|in|my|the|list|profile|allergy|allergies|kar|karo|do|hai))+$")
 COOK = re.compile(r"\b(?:what|which|something|anything|kya)\b[^.;!\n]{0,30}\b(?:cook|make|prepare|bana\w*)\b|\b(?:ideas?|recipes?|dish(?:es)?) (?:with|using)\b", re.I)
 MINE = re.compile(r"\b(?:what|which|show|tell|how|do you|kya|kitni|batao)\b.{0,40}\b(?:my|mera|meri)\s+(?:saved\s+)?(age|height|weight|goal|activity|diet|allerg(?:y|ies)|conditions?|medicines?|dislikes?)\b", re.I)
 ILL = re.compile(r"\b(?:my|i have|i've|mujhe|meri|mera)\s+(?:\w+\s+)?(diabetes|sugar|thyroid|pcos|pcod|high bp|high blood pressure|gout|high cholesterol|fatty liver|kidney disease|heart disease)\b(?!\s+(?:free|level|intake|craving))", re.I)
@@ -118,6 +122,7 @@ NOT_TO_SAY = re.compile(r"\b(?:safe(?:ly)?|allergen[- ]free|(?:nut|gluten|dairy|
 NUMBERS = re.compile(r"\d[\d,.]*\s*(?:k?cal|calorie|kg|kilo)", re.I)
 GATEWAY = {"X-FreeLLM-Cache": "off", "X-FreeLLM-Compress": "off"}  # for a FreeLLMAPI gateway: keep no answers and change no words. Others ignore it
 TEXT = {"resting": "The smart chat is resting right now, so I only understand simple messages. You can change your answers on your profile page, or try again later.",
+        "which": "I could not tell which food you are allergic to, so nothing was saved. Say it like “I am allergic to milk”, or add it on your profile page.",
         "label": "I can't tell you whether a food is right for an allergy. Please check the label, and look at the dish page for what it lists."}
 
 
@@ -137,13 +142,13 @@ def said_allergies(text: str, mt: Matcher, cat) -> list[dict]:
     """Allergies someone plainly states about themselves, found without a model. Anything doubtful is left for the profile page."""
     out = []
     for part in re.split(r"[.;!\n]+(?=\s|$)", text):
-        if not SELF_ALLERGY.search(part) or NOT_ALLERGY.search(part):
+        low, told = part.lower(), TOLD.search(part)
+        if not (told or SELF_ALLERGY.search(part)) or NOT_ALLERGY.search(part):
             continue
-        low = part.lower()
         after = re.search(r"\ballerg\w*\s+(?:to|from)\s+(.+)", low)
         before = re.finditer(r"\b(?:have|got|am|i'?m|i'?ve|mujhe|mujhko|my|mera|and|aur)\s+(?:an?\s+|got\s+)?(.+?)\s+(?:se\s+|ki\s+|ka\s+)?allerg", low)
-        for m in ([after] if after else before):
-            for food in JOIN.split(m[1]):
+        for m in ([after] if after else [re.search(re.escape(told[1].lower()), low)] if told else before):
+            for food in JOIN.split(TAIL.sub("", m[1] if m.re.groups else m[0])):
                 if food and food.strip() and (allergens(food, mt, cat) or mt.ingredient(food)):
                     out.append({"op": "allergy", "name": food.strip(), "quote": part.strip()})
     return out
@@ -154,34 +159,43 @@ class Brain:
 
     def __init__(self, client: httpx.Client | None = None):
         get = lambda k, d="": os.getenv(k, d).strip()  # noqa: E731
-        self.url, self.key, self.model = get("CHAT_API_URL", "https://api.groq.com/openai/v1").rstrip("/"), get("CHAT_API_KEY"), get("CHAT_MODEL", "openai/gpt-oss-120b")
+        self.url, self.key = get("CHAT_API_URL", "https://api.groq.com/openai/v1").rstrip("/"), get("CHAT_API_KEY")
+        self.models = [m.strip() for m in get("CHAT_MODEL", "openai/gpt-oss-120b").split(",") if m.strip()]  # the best first
         self.effort, self.by = get("CHAT_EFFORT", "low"), get("CHAT_PROVIDER", "Groq")
         self.on = bool(self.key)
         self.client = client or httpx.Client(timeout=httpx.Timeout(25, connect=6))
-        self.rest_until, self.slots = 0.0, threading.BoundedSemaphore(4)
+        self.rest, self.slots = {}, threading.BoundedSemaphore(4)
 
     def read(self, message: str, facts: str, history: list[dict]) -> dict | None:
-        if not self.on or time.monotonic() < self.rest_until or not self.slots.acquire(timeout=8):
+        """The first model that answers. Each has its own free allowance, so when one is out the next can still help."""
+        if not self.on or not self.slots.acquire(timeout=8):
             return None
         try:
+            for model in self.models:
+                if time.monotonic() >= self.rest.get(model, 0) and (got := self._ask(model, message, facts, history)):
+                    return got
+            return None
+        finally:
+            self.slots.release()
+
+    def _ask(self, model: str, message: str, facts: str, history: list[dict]) -> dict | None:
+        try:
             r = self.client.post(self.url + "/chat/completions", headers={"Authorization": "Bearer " + self.key, **GATEWAY, "X-Session-Id": uuid.uuid4().hex}, json={
-                "model": self.model, "temperature": 0, "max_completion_tokens": 1500, **({"reasoning_effort": self.effort} if self.effort else {}),
+                "model": model, "temperature": 0, "max_completion_tokens": 900, **({"reasoning_effort": self.effort} if self.effort else {}),
                 "response_format": {"type": "json_schema", "json_schema": {"name": "reading", "strict": True, "schema": SCHEMA}},
                 "messages": [{"role": "system", "content": SYSTEM}, {"role": "system", "content": "FACTS\n" + facts},
                              *({"role": h["role"], "content": h["text"]} for h in history), {"role": "user", "content": message}]})
-            if r.status_code in (401, 403, 429):  # out of free messages, or a wrong key: leave it alone for a while
+            if r.status_code in (401, 403, 429):  # out of free messages, often only for this minute, or a wrong key: leave it alone for a while
                 wait = r.headers.get("retry-after", "")
-                self.rest_until = time.monotonic() + min(3600, max(5, float(wait) if re.fullmatch(r"\d+(\.\d+)?", wait) else 60))
+                self.rest[model] = time.monotonic() + min(3600, max(5, float(wait) if re.fullmatch(r"\d+(\.\d+)?", wait) else 15))
             r.raise_for_status()
             got = json.loads(r.json()["choices"][0]["message"]["content"])
             if got["about"] not in ABOUT or not isinstance(got["answer"], str) or not all(isinstance(a, dict) and isinstance(a.get("op"), str) for a in got["actions"]):
                 raise ValueError("wrong shape")
             return got | {"actions": got["actions"][:12], "not_done": [str(x)[:200] for x in got["not_done"]][:6]}
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, AttributeError) as e:
-            log.warning("chat model unusable: %s %s", type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))  # never the message
+            log.warning("chat model unusable: %s %s %s", model, type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))  # never the message
             return None
-        finally:
-            self.slots.release()
 
 
 def facts(svc, p: Profile, doc: dict | None, pantry: dict) -> str:
@@ -655,7 +669,7 @@ def talk(svc, brain: Brain, uid: str, message: str, pid: str | None, history: li
     t.run([a for a in got["actions"] if not upset or a["op"] in FACTS and a["op"] not in ("weight", "goal")])
     if not t.heard_allergy and SELF_ALLERGY.search(message) and not NOT_ALLERGY.search(message):
         t.run(said_allergies(message, svc.match, svc.cat), trust=True)  # the model overlooked it; the plain rules do not
-    if not t.heard_allergy and re.search(r"\ballerg", message, re.I) and not NO_ALLERGY.search(message):
+    if not t.heard_allergy and re.search(r"\ballerg", message, re.I) and not NO_ALLERGY.search(message) and not asked_for(message):
         t.note("I did not save an allergy from this. If someone who eats these meals has one, please add it on your profile page.")
         t.link = "profile"
     if got["about"] == "question" and not got["actions"] and COOK.search(message):  # it should have looked in our list
@@ -663,12 +677,12 @@ def talk(svc, brain: Brain, uid: str, message: str, pid: str | None, history: li
         most = re.search(r"(\d{1,3})\s*min", message)
         if food:
             t.find({"name": food, "number": int(most[1]) if most else None})
-    if got["about"] == "question" and not got["actions"] and (m := MINE.search(message)):  # it can't know this, but we do
-        t.show({"name": m[1]})
+    if got["about"] == "question" and not got["actions"] and (what := asked_for(message)):  # it can't know this, but we do
+        t.show({"name": what})
     if got["about"] == "medical_advice" and not any(a["op"] == "condition" for a in got["actions"]) and (m := ILL.search(message)) \
             and not re.search(r"\b(?:not|no|don'?t|nahi|if|" + KIN + r")\b", message, re.I):
         t.run([{"op": "condition", "name": ILL_KEYS.get(m[1].lower(), m[1])}], trust=True)
-    shown = any(a["op"] in ("show", "profile_page", "new_plan") for a in got["actions"]) or got["about"] == "question" and not got["actions"] and bool(MINE.search(message))
+    shown = any(a["op"] in ("show", "profile_page", "new_plan") for a in got["actions"]) or got["about"] == "question" and not got["actions"] and bool(asked_for(message))
     ticket = t.save()
     say = re.sub(r"\s*[\u2013\u2014]\s*", ", ", got["answer"]).strip()[:700]
     if upset:
@@ -687,14 +701,27 @@ def talk(svc, brain: Brain, uid: str, message: str, pid: str | None, history: li
                         t.missed if got["about"] != "request" else [*t.missed, *(m for m in got["not_done"] if m not in t.missed)])
 
 
+def asked_for(message: str) -> str | None:
+    """Which saved answer someone wants to hear, when the words are plain."""
+    m = MINE.search(message)
+    return m[1] if m else "allergies" if LISTED.search(message) else None
+
+
 def _simple(svc, uid: str, message: str, doc: dict | None) -> dict:
     """The chat without a model: plain allergies, and the patterns for changing meals."""
     if not UNSAFE.search(message) and (said := said_allergies(message, svc.match, svc.cat)):
         t = Turn(svc, uid, doc, message)
         t.run(said, trust=True)
-        rest = parse(message, svc.match, doc["settings"] if doc else {}, 0, 7)["missed"]
+        used = SMALL | {w for a in said for w in re.findall(r"[\w']+", a["name"])}  # what was saved, and the small words around it, are not "missed"
+        rest = [m for m in parse(message, svc.match, doc["settings"] if doc else {}, 0, 7)["missed"]
+                if any(w not in used and not w.startswith("allerg") for w in re.findall(r"[\w']+", m.lower()))]
         svc.count("chat_allergy")
         return _reply(svc, t, t.save(), "", "rules", [*t.missed, *rest])
+    if (what := asked_for(message)) and not UNSAFE.search(message):
+        t = Turn(svc, uid, doc, message)
+        t.show({"name": what})
+        svc.count("chat_show")
+        return _reply(svc, t, None, "", "rules", [])
     if (m := PLAIN.fullmatch(message)) and not NOT_PLAIN.search(m["lead"]):
         t = Turn(svc, uid, doc, message)
         t.run([{"op": m["what"].lower(), "number": float(m["n"])}], trust=True)
@@ -703,8 +730,11 @@ def _simple(svc, uid: str, message: str, doc: dict | None) -> dict:
     s = doc["settings"] if doc else {}
     got = parse(message, svc.match, s, date.fromisoformat(doc["start"]).weekday() if doc else 0, s.get("days", 7), svc.today_index(doc) if doc else 0)
     svc.count(f"chat_{got['source']}_{'ok' if got['edits'] else 'none'}")
+    if got["source"] == "safety" and "add this allergy" in got["reply"] and not (got["edits"] and doc):
+        return {"reply": TEXT["which"], "source": "safety", "link": "profile"}
     if got["edits"] and not doc:
         return {"reply": "There are no meals to change yet. Please make a plan first.", "source": "rules"}
+    got["reply"] = got["reply"].replace(_not_used(got["missed"]), "")  # the window lists those parts itself
     return got | {"summary": [svc.describe(e, doc) for e in got["edits"]], "link": "profile" if got["source"] == "safety" and "profile" in got["reply"] else None}
 
 

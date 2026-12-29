@@ -228,7 +228,7 @@ def ready(s: S):
     s.store.popularity()
     return {"ready": True, "dishes": len(s.cat.dishes), "quarantined": len(s.cat.quarantined), "taste_model": s.taste.degraded or "ok",
             "prices": {k: v if k != "stale" else len(v) for k, v in s.price_info.items()},
-            "chat_model": brain.model if brain.on else "off (pattern rules only)",
+            "chat_model": ", ".join(brain.models) if brain.on else "off (pattern rules only)",
             "photo_model": (finder.model if finder.by else "ok") if finder.ready else "off (run ml.build_photo_model)", "counters": s.counters}
 
 

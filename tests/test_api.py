@@ -61,7 +61,7 @@ def test_chat_gives_back_what_it_could_not_use(client):
     p = make(client)
     a, b = (date.fromisoformat(d["date"]).strftime("%A") for d in p["days"])  # the plan starts today, whatever day that is
     c = client.post("/chat", json={"plan_id": p["id"], "message": f"lock {a} and {b} dinner, no brinjal or Zucchini, budget 150"}).json()
-    assert len(c["edits"]) == len(c["summary"]) == 4 and c["missed"] == ["Zucchini"] and "Zucchini" in c["reply"]
+    assert len(c["edits"]) == len(c["summary"]) == 4 and c["missed"] == ["Zucchini"] and "Zucchini" not in c["reply"]  # the window shows the missed parts, once
     q = edit(client, p, *c["edits"]).json()
     assert q["settings"]["budget_per_day"] == 150 and "brinjal" in q["settings"]["exclude_ingredients"]
     c = client.post("/chat", json={"plan_id": p["id"], "message": "budget 90000"})

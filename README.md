@@ -354,7 +354,7 @@ All are optional on your own computer. Set them in the environment.
 | `SOLVER_SECONDS` | `6` | Time for each planned week |
 | `SOLVER_WORKERS` | `6` | Threads for the solver |
 | `CHAT_API_KEY` | Off | Turns the smart chat on. A free key from [Groq](https://console.groq.com/keys) works |
-| `CHAT_API_URL`, `CHAT_MODEL` | Groq, `openai/gpt-oss-120b` | Any service with an OpenAI-style API, also Ollama on your own computer or a [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) gateway. The live copy uses a gateway limited to Groq and Cloudflare |
+| `CHAT_API_URL`, `CHAT_MODEL` | Groq, `openai/gpt-oss-120b` | Several models, with commas between them, are tried in that order. Any service with an OpenAI-style API, also Ollama on your own computer or a [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) gateway. The live copy uses a gateway limited to Groq and Cloudflare |
 | `PHOTO_MODEL` | Off | Reads kitchen photos online with this model, such as `qwen/qwen3.8-27b` on Groq. It uses the chat's address and key unless `PHOTO_API_URL` and `PHOTO_API_KEY` are set |
 | `PHOTO_PROVIDER` | `Groq` | The company named when people are asked about photos. A new name means asking again |
 | `CHAT_PROVIDER` | `Groq` | The company names people see when they are asked. A new name means everyone is asked again |
@@ -437,7 +437,7 @@ uv run python -m app.prices prices.csv
 | Work on the page with test data | `npm --prefix web run demo` |
 | Work on the page with your own server | `npm --prefix web run dev` |
 
-There are 282 server tests and 33 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
+There are 285 server tests and 33 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
 messages (also with a language model that misbehaves), encryption, undo and plans for randomly made people, each checked rule by rule. The page tests fail if
 a dish or ingredient has no drawing. GitHub runs them on every push, except the one that
 needs the downloaded photo model.

@@ -31,6 +31,8 @@ CASES = [
     ("are there any nuts in tomorrow's dinner?", dict(allergies=[]), [], ""),
     ("remove my soy allergy please", dict(allergies=["soy"]), [], "ASK Remove soy"),
     ("i'm not allergic to soy anymore", dict(allergies=["soy"]), [], "ASK Remove soy"),
+    ("Ok so check my current list of allergies and tell me which allergies i have", dict(allergies=["soy"]), [], "Your allergies: soy"),
+    ("Ok so i have allergy from onion add that", dict(dislikes=["onion"]), [], ""),
     ("chnage my height to 190", dict(height_cm=190), [], ""),
     ("im 5 foot 6 and turned 31 yesterday", dict(height_cm=168, age=31), [], ""),
     ("I want to go down to 55 kg, slowly", dict(goal="lose", goal_weight_kg=55), [], ""),
