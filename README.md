@@ -17,6 +17,8 @@
 <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white">
 <img alt="Vite" src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white">
 
+### [Try it live: 152-70-79-92.sslip.io](https://152-70-79-92.sslip.io)
+
 **[Quick start](#quick-start)** &nbsp;|&nbsp; **[How it works](#how-it-works)** &nbsp;|&nbsp; **[Architecture](#architecture)** &nbsp;|&nbsp; **[Limits](#before-any-public-launch)** &nbsp;|&nbsp; **[Reference](#reference)**
 
 </div>
@@ -31,7 +33,7 @@ rules**: allergies, diet, calories, protein, time and money all go into a solver
 **names what clashes and the smallest change that fixes it**, instead of handing you a bad plan.
 
 No language model decides what you eat. The solver, the nutrition targets and the safety rules are plain code that can
-be read and tested. Everything runs on your own computer.
+be read and tested. You can try the live copy, or run all of it on your own computer.
 
 > [!IMPORTANT]
 > This is a student project, not medical advice. The 178 dishes were drafted by AI and **no cook or dietitian has
@@ -278,7 +280,7 @@ sources behind the rules.
 - **Encryption:** profile, plans, kitchen, prices and weights are encrypted with AES-256-GCM before they reach the database.
   Dish ratings are stored without encryption, under a random user id. Emails are stored only as a keyed hash.
 - **Your data is yours:** export it or delete the account from the settings page.
-- **What leaves your computer:** nothing, unless you set up a mail service for password resets or connect a chat model on another machine.
+- **What leaves your computer:** if you run it yourself, nothing, unless you set up a mail service for password resets or connect a chat model on another machine.
 - **Logs** never hold health data, and errors never repeat the value you typed.
 
 ### Project layout
@@ -305,7 +307,8 @@ docs/             models, research and behaviour
 
 ## Before any public launch
 
-It works on your own computer today. These things are missing before strangers should use it:
+The live copy is a small test server with no backups, and photo reading is off there. These things are missing before
+strangers should rely on it:
 
 - A cook and a dietitian must check the 178 dishes, and someone must review the allergen labels.
 - A dietitian or doctor must review `app/safety.py`.
