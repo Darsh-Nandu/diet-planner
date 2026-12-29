@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/raw/
+data/hf/
+data/vision/
+*.db
+*.db-*
+.env
+*.key
+data/models/taste_foodcom.npz
+data/models/*.log
+kitchen-photos/
+outbox/

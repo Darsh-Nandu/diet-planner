@@ -1,0 +1,5 @@
+uv.lock linguist-generated -diff
+web/package-lock.json linguist-generated -diff
+data/seed/usda_subset.json linguist-generated -diff
+data/models/*.json linguist-generated
+*.npz binary

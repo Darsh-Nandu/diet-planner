@@ -1,0 +1,180 @@
+# id|name|roles|region|serving|active min|total min|spice 0-3|ingredients per serving, raw edible grams|method|ahead (optional): soak:hours or ferment:hours, before the total minutes start
+# Macros: @B onion-tomato base, @J no onion-garlic spices, @S South Indian tempering. @J0 and @S0 are the same without chilli, for spice 0
+roti|Roti|staple|north|2 rotis|15|20|0|atta:60|Knead a soft dough, rest, roll and cook on a hot tawa until it puffs.
+ghee_roti|Ghee roti|staple|north|2 rotis|15|20|0|atta:60,ghee:5|Make rotis and brush with ghee while hot.
+rice_plain|Steamed rice|staple|all|1 bowl|5|20|0|rice:70|Rinse the rice and cook covered in twice its volume of water.
+jeera_rice|Jeera rice|staple|north|1 bowl|8|25|0|rice:70,ghee:4,cumin:2,salt:0.6|Splutter cumin in ghee, add rice and water, cook covered.
+bajra_roti|Bajra roti|staple|west|2 rotis|20|25|0|bajra:70|Knead with warm water, pat by hand and cook on a hot tawa.
+jowar_roti|Jowar bhakri|staple|west|2 bhakris|20|25|0|jowar:70|Knead with hot water, pat thin and cook on a tawa, finishing over the flame.
+makki_roti|Makki roti|staple|north|2 rotis|20|25|0|makki:70,ghee:4|Knead with warm water, pat thick rounds and cook slowly on a tawa.
+ragi_roti|Ragi roti|staple|south|2 rotis|18|25|0|ragi:65,onion:15,salt:0.5,oil:3|Mix the flour with onion and hot water, pat thin and cook with a little oil.
+ragi_mudde|Ragi mudde|staple|south|1 large ball|15|20|0|ragi:75,salt:0.4|Stir ragi flour into boiling water, cook until stiff and shape into balls.
+missi_roti|Missi roti|staple|north|2 rotis|18|25|1|atta:40,besan:25,onion:10,salt:0.6,cumin:0.5|Knead both flours with onion and spices, roll and cook on a tawa.
+kuttu_roti|Kuttu roti|staple|north|2 rotis|18|25|0|kuttu:50,potato:30,salt:0.5,oil:3|Bind buckwheat flour with mashed potato, roll gently and cook on a tawa.
+lemon_rice|Lemon rice|staple|south|1 bowl|10|25|1|rice:70,peanuts:8,lemon:8,oil:5,@S|Temper mustard, curry leaves and peanuts, then toss with cooked rice and lemon.
+curd_rice|Curd rice|onepot|south|1 large bowl|10|25|0|rice:70,curd:180,cucumber:30,carrot:20,oil:3,@S0|Mash soft-cooked rice with curd, fold in vegetables and top with a tempering.
+dal_tadka|Dal tadka|main|north|1 bowl|15|35|1|toor_dal:45,ghee:5,@B|Pressure-cook the dal, then pour over a fried onion-tomato tempering.
+dal_tadka_jain|Dal tadka without onion or garlic|main|north|1 bowl|12|30|1|toor_dal:45,tomato:40,ghee:5,@J|Pressure-cook the dal and finish with a cumin, ginger and tomato tempering.
+moong_dal_plain|Yellow moong dal|main|north|1 bowl|10|25|0|moong_dal:45,ghee:4,tomato:25,@J0|Simmer moong dal until soft and temper with cumin and ginger.
+masoor_dal_d|Masoor dal|main|north|1 bowl|12|25|1|masoor_dal:45,oil:5,@B|Boil the lentils until creamy and stir into a cooked onion-tomato base.
+chana_dal_d|Chana dal|main|north|1 bowl|15|45|1|chana_dal:45,oil:5,@B|Soak 1 hour, pressure-cook until just soft and finish with the spiced base.|soak:1
+dal_makhani|Light dal makhani|main|north|1 bowl|20|60|1|urad_dal:35,rajma:12,butter:6,cream:8,@B|Soak overnight, pressure-cook and simmer slowly with tomato, butter and a little cream.|soak:8
+panchmel_dal|Panchmel dal|main|west|1 bowl|15|40|1|toor_dal:10,moong_dal:10,chana_dal:10,urad_dal:8,masoor_dal:8,ghee:5,tomato:35,@J|Cook the five dals together and finish with ghee and whole spices.
+sambar|Vegetable sambar|main|south|1 bowl|20|40|2|toor_dal:35,drumstick:30,carrot:25,onion:25,tomato:30,tamarind:4,sambar_powder:4,oil:4,@S|Cook dal and vegetables, add tamarind and sambar powder, then temper.
+dal_palak|Dal palak|main|north|1 bowl|15|30|1|moong_dal:40,spinach:80,oil:5,@B|Cook dal with chopped spinach and stir into a garlic and tomato tempering.
+dalma|Dalma|main|east|1 bowl|15|40|1|toor_dal:35,pumpkin:40,raw_banana:30,brinjal:30,coconut_fresh:6,ghee:4,@J|Boil dal with chunky vegetables and finish with roasted cumin, ghee and coconut.
+cholar_dal|Cholar dal with coconut|main|east|1 bowl|15|45|1|chana_dal:45,coconut_fresh:8,ghee:4,sugar:2,@J|Soak 1 hour, pressure-cook and temper with coconut bits and whole spices.|soak:1
+gujarati_dal|Gujarati sweet and sour dal|main|west|1 bowl|15|35|1|toor_dal:40,peanuts:6,jaggery:5,tomato:30,lemon:4,oil:4,@J|Whisk cooked dal smooth and simmer with peanuts, jaggery and lemon.
+rajma_masala|Rajma masala|main|north|1 bowl|20|50|1|rajma:50,oil:6,garam_masala:0.7,@B|Soak overnight, pressure-cook and simmer in a thick onion-tomato gravy.|soak:8
+chole|Chole|main|north|1 bowl|20|50|2|chickpeas:50,oil:6,garam_masala:0.8,@B|Soak overnight, pressure-cook and simmer with spices and tomato.|soak:8
+kala_chana_curry|Kala chana curry|main|north|1 bowl|20|50|2|kala_chana:50,oil:5,garam_masala:0.7,@B|Soak overnight, pressure-cook and simmer in the spiced base.|soak:8
+lobia_curry|Lobia curry|main|north|1 bowl|15|40|1|lobia:45,oil:5,@B|Soak 2 hours, pressure-cook and simmer with onion and tomato.|soak:2
+kadala_curry|Kadala curry|main|south|1 bowl|20|45|2|kala_chana:45,coconut_fresh:12,onion:35,coconut_oil:5,coriander_powder:2,chilli_powder:0.7,garlic:3,@S|Soak overnight, cook and simmer in roasted coconut masala.|soak:8
+moong_usal|Moong usal|main|west|1 bowl|15|30|1|sprouts:110,coconut_fresh:6,oil:5,@B|Saute the spiced base and simmer the sprouts until just tender.
+misal|Matki-style sprout misal|main|west|1 bowl|20|35|3|sprouts:120,potato:30,coconut_fresh:6,oil:7,@B|Cook sprouts and potato in a hot coconut-spiced gravy.
+soya_curry|Soya chunk curry|main|north|1 bowl|15|30|1|soya_chunks:35,oil:6,garam_masala:0.7,@B|Soak chunks in hot water, squeeze and simmer in the spiced base.
+soya_keema|Soya keema matar|main|north|1 bowl|15|30|1|soya_chunks:35,peas:35,oil:6,garam_masala:0.7,@B|Pulse soaked chunks to a mince and cook with peas and spices.
+kadhi|Punjabi kadhi without pakora|main|north|1 bowl|15|35|1|curd:130,besan:18,oil:5,fenugreek_seed:0.5,onion:25,@J|Whisk curd with besan, simmer slowly and add a chilli-fenugreek tempering.
+gujarati_kadhi|Gujarati kadhi|main|west|1 bowl|10|25|0|curd:140,besan:12,jaggery:4,ghee:4,curry_leaves:1,@J0|Simmer whisked curd and besan with jaggery, then temper in ghee.
+gatte|Gatte ki sabzi|main|west|1 bowl|30|45|2|besan:45,curd:60,oil:7,@J|Boil spiced besan rolls, slice and simmer in curd gravy.
+palak_paneer|Palak paneer|main|north|1 bowl|20|35|1|paneer:80,spinach:120,oil:5,@B|Blend blanched spinach, cook with the base and fold in paneer.
+matar_paneer|Matar paneer|main|north|1 bowl|20|35|1|paneer:75,peas:50,oil:6,garam_masala:0.6,@B|Simmer peas in the gravy and add paneer near the end.
+paneer_bhurji|Paneer bhurji|main|north|1 bowl|12|15|1|paneer:85,capsicum:30,oil:5,@B|Cook the base with capsicum and stir in crumbled paneer.
+kadai_paneer|Kadai paneer|main|north|1 bowl|20|30|2|paneer:80,capsicum:50,oil:6,garam_masala:0.7,@B|Stir-fry capsicum and paneer in a coarse-ground spice gravy.
+shahi_paneer|Shahi paneer|main|north|1 bowl|25|40|1|paneer:75,cashew:10,cream:10,oil:5,garam_masala:0.6,@B|Blend the cooked base with cashew, simmer and add paneer and cream.
+paneer_jain|Paneer tomato curry without onion or garlic|main|north|1 bowl|15|25|1|paneer:80,tomato:90,cream:6,oil:5,@J|Cook down tomato and ginger, then simmer paneer in it.
+tofu_bhurji|Tofu bhurji|main|all|1 bowl|12|15|1|tofu:140,capsicum:30,oil:5,@B|Crumble tofu into the cooked base and stir until dry.
+tofu_curry|Tofu matar curry|main|all|1 bowl|15|30|1|tofu:130,peas:40,oil:6,@B|Simmer peas and tofu cubes in the onion-tomato gravy.
+malai_kofta_light|Baked lauki kofta curry|main|north|1 bowl|30|50|1|lauki:90,besan:30,oil:8,garam_masala:0.6,@B|Bind grated lauki with besan, bake or pan-roast balls and simmer in gravy.
+egg_curry|Egg curry|main|all|2 eggs in gravy|15|30|1|egg:100,oil:6,garam_masala:0.6,@B|Boil the eggs and simmer them in an onion-tomato gravy.
+egg_bhurji|Egg bhurji|main,breakfast|all|2 eggs|10|12|1|egg:100,oil:5,@B|Cook the base, add beaten eggs and scramble until set.
+chicken_curry|Home-style chicken curry|main|all|1 bowl|20|45|2|chicken:130,oil:7,garam_masala:0.8,@B|Brown the chicken in the base and simmer covered until tender.
+chicken_dry|Chicken sukka|main|south|1 bowl|20|40|2|chicken:130,coconut_fresh:10,coconut_oil:6,@B|Cook chicken with spices and finish dry with roasted coconut.
+chicken_breast_tawa|Tawa chicken|main|all|1 piece|15|30|1|chicken_breast:150,curd:30,oil:5,lemon:5,garlic:4,@J|Marinate chicken in curd and spices, then cook on a hot tawa.
+chicken_palak|Chicken palak|main|north|1 bowl|20|40|1|chicken:120,spinach:90,oil:6,@B|Simmer chicken in the base and stir in spinach puree.
+chicken_keema|Chicken keema matar|main|north|1 bowl|15|30|2|chicken:120,peas:35,oil:6,garam_masala:0.7,@B|Cook minced chicken in the base, then add peas.
+butter_chicken_light|Light butter chicken|main|north|1 bowl|25|45|1|chicken:125,butter:7,cream:12,cashew:6,garam_masala:0.7,@B|Pan-roast marinated chicken and simmer in a smooth tomato gravy.
+mutton_curry|Mutton curry|main|all|1 bowl|25|75|2|mutton:120,oil:7,garam_masala:0.8,@B|Brown the mutton in the base and pressure-cook until tender.
+fish_curry_mustard|Bengali mustard fish|main|east|1 piece in gravy|15|30|2|fish:130,mustard_oil:7,mustard_seed:4,green_chilli:3,turmeric:0.6,salt:1.2|Fry the fish lightly and simmer in a ground mustard gravy.
+fish_curry_coconut|Coconut fish curry|main|south|1 piece in gravy|15|30|2|mackerel:120,coconut_milk:50,tamarind:4,onion:30,coconut_oil:4,@S|Simmer the fish in a coconut and tamarind gravy.
+fish_tawa|Tawa fish|main|all|1 piece|12|20|2|fish:140,oil:6,lemon:5,garlic:3,rice_flour:5,@J|Coat the fish in spices and rice flour and shallow-fry on a tawa.
+prawn_masala|Prawn masala|main|south|1 bowl|15|25|2|prawns:120,oil:6,@B|Cook the base until thick and toss in prawns for a few minutes.
+aloo_gobi|Aloo gobi|veg|north|1 bowl|15|30|1|potato:70,cauliflower:100,oil:6,tomato:25,@J|Cook potato and cauliflower covered with spices until tender.
+bhindi_masala|Bhindi masala|veg|north|1 bowl|15|25|1|okra:120,onion:35,oil:6,@J|Saute sliced okra until dry, then add onion and spices.
+baingan_bharta|Baingan bharta|veg|north|1 bowl|20|35|1|brinjal:170,oil:6,@B|Roast the brinjal over a flame, mash and cook in the base.
+cabbage_matar|Cabbage and peas|veg|north|1 bowl|12|20|1|cabbage:130,peas:30,oil:5,@J|Stir-fry shredded cabbage and peas until just soft.
+cabbage_thoran|Cabbage thoran|veg|south|1 bowl|12|18|1|cabbage:130,coconut_fresh:12,coconut_oil:4,@S|Steam-fry cabbage with a tempering and finish with coconut.
+beans_poriyal|Beans poriyal|veg|south|1 bowl|15|22|1|beans:120,coconut_fresh:10,oil:4,@S|Cook chopped beans covered, then toss with coconut and tempering.
+carrot_beans|Carrot and beans sabzi|veg|all|1 bowl|12|22|1|carrot:70,beans:60,oil:5,@J|Cook the chopped vegetables covered with spices.
+lauki_sabzi|Lauki sabzi|veg|north|1 bowl|10|25|0|lauki:180,tomato:30,oil:5,@J0|Cook lauki in its own juice with tomato and cumin.
+tori_sabzi|Tori sabzi|veg|north|1 bowl|10|22|0|tori:180,tomato:30,oil:5,@J0|Cook ridge gourd covered with cumin and tomato.
+karela_sabzi|Karela sabzi|veg|north|1 bowl|18|30|1|karela:110,onion:40,oil:7,@J|Salt and rinse the karela, then fry slowly with onion and spices.
+pumpkin_sabzi|Sweet-sour kaddu|veg|north|1 bowl|10|25|1|pumpkin:160,jaggery:3,lemon:4,oil:5,fenugreek_seed:0.5,@J|Cook pumpkin with fenugreek and finish with lemon and jaggery.
+aloo_matar|Aloo matar|veg|north|1 bowl|15|30|1|potato:90,peas:45,oil:5,@B|Simmer potato and peas in a light onion-tomato gravy.
+jeera_aloo|Jeera aloo|veg|north|1 bowl|12|25|1|potato:150,oil:6,@J|Toss boiled potato in crackled cumin and dry spices.
+aloo_palak|Aloo palak|veg|north|1 bowl|15|25|1|potato:80,spinach:110,oil:5,garlic:3,@J|Cook potato cubes, then wilt in chopped spinach.
+methi_aloo|Aloo methi|veg|north|1 bowl|15|25|1|potato:90,methi_leaves:60,oil:6,garlic:3,@J|Fry potato until golden and stir in fenugreek leaves.
+capsicum_besan|Capsicum besan sabzi|veg|west|1 bowl|12|20|1|capsicum:120,besan:12,oil:6,@J|Fry capsicum and coat with roasted besan and spices.
+mushroom_masala|Mushroom masala|veg|north|1 bowl|15|25|1|mushroom:130,oil:6,@B|Cook mushrooms in the base until the water dries.
+mushroom_matar|Mushroom matar|veg|north|1 bowl|15|25|1|mushroom:100,peas:45,oil:5,@B|Simmer mushrooms and peas in a thin gravy.
+beetroot_poriyal|Beetroot poriyal|veg|south|1 bowl|12|25|1|beetroot:120,coconut_fresh:10,oil:4,@S|Cook grated beetroot with a tempering and finish with coconut.
+gajar_matar|Gajar matar|veg|north|1 bowl|12|25|1|carrot:110,peas:40,oil:5,@J|Cook carrots and peas covered with cumin and ginger.
+sarson_saag|Sarson ka saag|veg|north|1 bowl|25|50|1|sarson_leaves:150,spinach:50,makki:6,ghee:6,garlic:4,@J|Simmer the greens, mash with maize flour and temper in ghee.
+avial|Avial|veg|south|1 bowl|20|30|1|drumstick:35,carrot:35,raw_banana:35,beans:30,coconut_fresh:15,curd:35,coconut_oil:4,@S|Cook the vegetables, add ground coconut and curd, finish with coconut oil.
+raw_banana_fry|Raw banana stir-fry|veg|south|1 bowl|12|25|1|raw_banana:110,coconut_oil:6,@S|Cook banana cubes and roast with a tempering.
+kathal_sabzi|Kathal sabzi|veg|north|1 bowl|20|40|2|raw_jackfruit:140,oil:7,garam_masala:0.6,@B|Pressure-cook raw jackfruit and roast it in the spiced base.
+mixed_veg|Mixed vegetable sabzi|veg|all|1 bowl|15|30|1|carrot:40,beans:35,peas:30,cauliflower:50,potato:35,oil:6,@B|Cook the vegetables in the onion-tomato base until tender.
+undhiyu_light|Undhiyu-style mixed vegetables|veg|west|1 bowl|25|45|1|sweet_potato:45,raw_banana:35,beans:40,brinjal:40,methi_leaves:15,besan:8,coconut_fresh:8,oil:7,@J|Slow-cook the vegetables with a coconut and coriander masala.
+veg_kurma|Vegetable kurma|veg|south|1 bowl|20|35|1|carrot:40,beans:35,peas:25,potato:40,coconut_fresh:12,oil:5,@B|Simmer the vegetables in a ground coconut gravy.
+khichdi|Moong dal khichdi|onepot|all|1 large bowl|10|30|0|rice:45,moong_dal:35,ghee:6,carrot:25,peas:20,@J0|Pressure-cook rice, dal and vegetables together until soft and finish with ghee.
+masala_khichdi|Masala vegetable khichdi|onepot|west|1 large bowl|15|35|1|rice:45,toor_dal:30,potato:30,cauliflower:30,peas:25,ghee:6,@B|Fry the base, add rice, dal and vegetables and pressure-cook.
+bajra_khichdi|Bajra khichdi|onepot|west|1 large bowl|12|45|0|bajra:45,moong_dal:30,ghee:6,carrot:25,@J0|Cook broken bajra and dal together until soft.
+dalia_khichdi|Vegetable dalia|onepot,breakfast|north|1 large bowl|12|25|0|dalia:55,moong_dal:15,carrot:25,peas:25,beans:20,oil:5,@J0|Roast the dalia and pressure-cook with vegetables.
+veg_pulao|Vegetable pulao|onepot|north|1 large bowl|15|35|1|rice:70,carrot:30,beans:25,peas:30,cauliflower:25,oil:7,onion:30,garam_masala:0.7,@J|Fry whole spices and vegetables, add rice and cook covered.
+veg_biryani|Vegetable biryani|onepot|south|1 large bowl|30|60|2|rice:70,potato:35,carrot:30,beans:25,curd:40,cashew:5,ghee:7,mint:3,garam_masala:1,@B|Layer half-cooked rice over spiced vegetables and steam.
+soya_pulao|Soya chunk pulao|onepot|north|1 large bowl|15|35|1|rice:65,soya_chunks:22,peas:25,oil:7,garam_masala:0.7,@B|Fry the base with soaked soya, add rice and cook covered.
+chana_pulao|Chana pulao|onepot|north|1 large bowl|15|40|1|rice:60,chickpeas:28,oil:7,garam_masala:0.8,@B|Cook soaked and boiled chickpeas with rice and whole spices.|soak:8
+paneer_pulao|Paneer pulao|onepot|north|1 large bowl|15|35|1|rice:65,paneer:55,peas:30,oil:6,garam_masala:0.7,@B|Brown the paneer, then cook rice with peas and spices and fold together.
+egg_biryani|Egg biryani|onepot|south|1 large bowl|25|50|2|rice:70,egg:100,curd:30,oil:7,mint:3,garam_masala:1,@B|Layer rice over spiced gravy with boiled eggs and steam.
+chicken_biryani|Chicken biryani|onepot|south|1 large bowl|35|75|2|rice:75,chicken:120,curd:40,ghee:7,mint:4,garam_masala:1.2,@B|Marinate chicken, layer with half-cooked rice and steam until done.
+egg_fried_rice|Egg vegetable fried rice|onepot|all|1 large bowl|15|25|1|rice:70,egg:50,carrot:25,beans:25,cabbage:30,oil:7,garlic:3,pepper:0.5,salt:1.3|Stir-fry vegetables and egg on high heat, then toss with cooked rice.
+bisi_bele|Bisi bele bath|onepot|south|1 large bowl|20|45|2|rice:45,toor_dal:30,carrot:25,beans:25,peas:20,tamarind:4,sambar_powder:5,ghee:6,@S|Cook rice, dal and vegetables soft with tamarind and spice powder.
+pongal|Ven pongal|onepot,breakfast|south|1 large bowl|10|30|0|rice:50,moong_dal:25,ghee:8,cashew:4,cumin:1,pepper:0.8,ginger:3,curry_leaves:1,salt:1.2|Cook rice and dal very soft and temper with pepper, cumin and ghee.
+tamarind_rice|Tamarind rice with peanuts|onepot|south|1 large bowl|15|30|2|rice:75,peanuts:18,chana_dal:6,tamarind:8,oil:8,@S|Cook a tamarind and peanut paste and mix through rice.
+tomato_rice|Tomato rice with peas|onepot|south|1 large bowl|15|30|1|rice:70,tomato:90,peas:35,oil:6,onion:30,@S|Cook tomatoes down with a tempering and fold in rice and peas.
+rajma_rice_bowl|Rajma chawal|onepot|north|1 large bowl|20|50|1|rajma:45,rice:60,oil:6,@B|Soak overnight, make a rajma gravy and serve over steamed rice.|soak:8
+chole_rice_bowl|Chole chawal|onepot|north|1 large bowl|20|50|2|chickpeas:45,rice:60,oil:6,garam_masala:0.7,@B|Soak overnight, cook chole and serve over steamed rice.|soak:8
+sambar_rice|Sambar rice|onepot|south|1 large bowl|20|40|2|rice:60,toor_dal:32,carrot:25,drumstick:25,onion:20,tamarind:4,sambar_powder:4,oil:5,@S|Cook rice and dal soft and simmer with sambar vegetables.
+pav_bhaji|Pav bhaji|onepot|west|2 pav with bhaji|25|40|2|pav:80,potato:90,cauliflower:40,peas:35,capsicum:25,butter:9,@B|Mash boiled vegetables into the spiced base and serve with toasted pav.
+paratha_dal_thali|Moong dal paratha with curd|onepot,breakfast|north|2 parathas|20|30|1|atta:55,moong_dal:25,curd:100,oil:7,@J|Knead cooked dal into the dough, roll, roast and serve with curd.
+gobi_paratha|Gobi paratha with curd|onepot,breakfast|north|2 parathas|25|35|1|atta:65,cauliflower:70,curd:100,oil:8,@J|Stuff the dough with spiced cauliflower, roll and roast with a little oil.
+aloo_paratha|Aloo paratha with curd|onepot,breakfast|north|2 parathas|25|35|1|atta:65,potato:80,curd:100,oil:8,@J|Stuff the dough with spiced potato, roll and roast with a little oil.
+paneer_paratha|Paneer paratha|onepot,breakfast|north|2 parathas|25|35|1|atta:65,paneer:60,oil:7,@J|Stuff the dough with crumbled paneer, roll and roast.
+methi_thepla|Methi thepla with curd|onepot,breakfast|west|3 theplas|20|30|1|atta:60,besan:10,methi_leaves:35,curd:110,oil:7,@J|Knead flour with fenugreek leaves and curd, roll thin and roast.
+chicken_roll|Chicken roti roll|onepot|all|1 large roll|20|35|2|atta:65,chicken:100,onion:30,capsicum:25,curd:20,oil:7,garlic:3,@J|Cook spiced chicken strips and roll in a fresh roti with onion.
+egg_roll|Egg roti roll|onepot,snack|east|1 roll|15|20|1|atta:55,egg:75,onion:25,cucumber:20,oil:7,salt:0.9,pepper:0.4|Cook a roti over beaten egg, fill with onion and roll.
+paneer_roll|Paneer roti roll|onepot|all|1 large roll|15|25|1|atta:65,paneer:65,capsicum:30,onion:30,oil:6,@J|Cook paneer with capsicum and roll in a fresh roti.
+kala_chana_salad_bowl|Kala chana salad bowl|onepot|all|1 large bowl|15|40|1|kala_chana:60,cucumber:50,tomato:50,onion:25,peanuts:10,lemon:8,coriander_leaves:4,oil:4,salt:0.9|Soak overnight, boil the chana and toss with vegetables and lemon.|soak:8
+curd_side|Plain curd|side|all|1 katori|1|1|0|curd:120|Serve chilled.
+cucumber_raita|Cucumber raita|side|all|1 katori|5|5|0|curd:110,cucumber:40,cumin:0.4,salt:0.4|Whisk the curd and stir in grated cucumber and roasted cumin.
+boondi_free_raita|Beetroot raita|side|south|1 katori|8|10|0|curd:110,beetroot:35,mustard_seed:0.5,oil:2,salt:0.4|Stir cooked grated beetroot into curd and temper.
+kachumber|Kachumber salad|side|all|1 katori|8|8|0|cucumber:50,tomato:40,onion:20,lemon:5,coriander_leaves:3,salt:0.3|Dice the vegetables and toss with lemon.
+carrot_salad|Carrot and cucumber salad|side|all|1 katori|6|6|0|carrot:45,cucumber:50,lemon:4,salt:0.2|Slice and dress with lemon.
+sprout_salad|Sprout salad|side,snack|all|1 bowl|8|10|0|sprouts:80,tomato:30,cucumber:30,lemon:5,coriander_leaves:3,salt:0.5|Steam the sprouts briefly and toss with vegetables and lemon.
+chaas|Chaas|side,snack|all|1 glass|4|4|0|curd:90,cumin:0.4,mint:1,salt:0.5|Blend curd with water, cumin and mint.
+rasam|Tomato rasam|side|south|1 cup|10|20|2|tomato:70,tamarind:3,toor_dal:6,pepper:0.5,garlic:2,oil:2,@S|Simmer tomato, tamarind and pepper and finish with a tempering.
+coconut_chutney|Coconut chutney|side|south|2 tbsp|8|8|1|coconut_fresh:20,chana_dal:4,green_chilli:2,mustard_seed:0.4,oil:2,salt:0.4|Grind coconut with roasted dal and chilli, then temper.
+poha_d|Kanda poha|breakfast|west|1 plate|12|18|1|poha:60,onion:40,peanuts:10,peas:20,lemon:5,oil:6,@S|Rinse the poha, then toss with tempered onion, peanuts and peas.
+poha_jain|Vegetable poha without onion|breakfast|west|1 plate|12|18|0|poha:60,peas:30,carrot:25,peanuts:8,lemon:5,oil:5,@S0|Rinse the poha and toss with tempered vegetables.
+upma|Vegetable upma|breakfast|south|1 plate|12|20|1|suji:55,carrot:25,beans:20,peas:20,onion:25,oil:6,@S|Roast the suji and cook with tempered vegetables and hot water.
+oats_upma|Oats upma|breakfast|all|1 plate|10|15|1|oats:50,carrot:25,peas:20,onion:25,oil:5,@S|Toast the oats and cook briefly with tempered vegetables.
+semiya_upma|Semiya upma|breakfast|south|1 plate|12|18|1|vermicelli:55,carrot:25,peas:20,onion:25,oil:6,@S|Roast the vermicelli and cook with tempered vegetables.
+idli_sambar|Idli with sambar|breakfast|south|3 idlis with sambar|15|35|1|rice:50,urad_dal:18,toor_dal:20,carrot:20,tomato:20,tamarind:2,sambar_powder:3,oil:3,@S|Ferment ground rice and dal overnight, steam idlis and serve with sambar.|ferment:14
+dosa_chutney|Plain dosa with coconut chutney|breakfast|south|2 dosas|20|25|1|rice:55,urad_dal:18,coconut_fresh:18,oil:7,@S|Spread fermented batter thin on a hot tawa and serve with chutney.|ferment:14
+masala_dosa|Masala dosa with sambar|breakfast,onepot|south|1 large dosa|30|45|2|rice:55,urad_dal:18,potato:90,toor_dal:15,onion:25,sambar_powder:3,oil:9,@S|Fill a crisp dosa with spiced potato and serve with sambar.|ferment:14
+moong_chilla|Moong dal chilla|breakfast,snack|north|2 chillas|15|20|1|moong_dal:50,onion:20,coriander_leaves:3,oil:5,@J|Soak 3 hours, grind and cook thin pancakes on a tawa.|soak:3
+besan_chilla|Besan chilla|breakfast,snack|north|2 chillas|12|15|1|besan:50,onion:20,tomato:25,oil:6,@J|Whisk besan with vegetables and water and cook like a pancake.
+ragi_dosa|Ragi dosa|breakfast|south|2 dosas|15|20|1|ragi:45,rice_flour:15,curd:30,onion:20,oil:6,@S|Mix a thin batter and pour onto a hot tawa.
+adai|Adai|breakfast|south|2 adais|18|25|2|rice:30,chana_dal:15,toor_dal:15,urad_dal:8,onion:20,oil:6,@S|Soak 3 hours, grind coarsely and cook thick pancakes.|soak:3
+pesarattu|Pesarattu|breakfast|south|2 pesarattu|15|20|1|moong_whole:50,rice:10,onion:20,ginger:3,oil:5,cumin:1,green_chilli:2,salt:1|Soak overnight, grind green moong and cook thin crepes.|soak:8
+uttapam|Vegetable uttapam|breakfast|south|2 uttapams|18|25|1|rice:50,urad_dal:18,onion:25,tomato:30,capsicum:15,oil:6,@S|Pour thick fermented batter and top with vegetables.|ferment:14
+suji_chilla|Suji vegetable chilla|breakfast|north|2 chillas|12|25|1|suji:50,curd:50,carrot:20,capsicum:15,oil:5,@J|Rest suji with curd, add vegetables and cook on a tawa.
+oats_milk|Oats porridge with banana|breakfast|all|1 bowl|6|10|0|oats:45,milk:200,banana:60,almond:6|Simmer the oats in milk and top with banana and almonds.
+dalia_milk|Sweet dalia with milk|breakfast|north|1 bowl|8|25|0|dalia:45,milk:200,jaggery:8,raisins:5|Roast the dalia, cook in water, then add milk and jaggery.
+ragi_malt|Ragi malt with milk|breakfast,snack|south|1 large glass|8|12|0|ragi:30,milk:200,jaggery:8|Cook ragi flour in water without lumps, then add milk and jaggery.
+ragi_porridge_vegan|Ragi and banana porridge|breakfast|south|1 bowl|8|12|0|ragi:45,banana:80,peanuts:12,jaggery:5|Cook ragi in water until thick and top with banana and peanuts.
+bread_omelette|Vegetable omelette with toast|breakfast|all|2 eggs, 2 slices|10|12|1|egg:100,bread_wheat:56,onion:20,tomato:20,oil:5,salt:0.7,pepper:0.3|Cook beaten eggs with vegetables and serve with toast.
+boiled_egg_toast|Boiled eggs with toast|breakfast|all|2 eggs, 2 slices|5|12|0|egg:100,bread_wheat:56,butter:4,salt:0.4,pepper:0.3|Boil the eggs and serve with lightly buttered toast.
+peanut_toast|Peanut and banana toast|breakfast,snack|all|2 slices|5|6|0|bread_wheat:56,peanuts:22,banana:60|Crush roasted peanuts to a paste, spread on toast and top with banana.
+veg_sandwich|Vegetable curd sandwich|breakfast,snack|all|1 sandwich|8|10|0|bread_wheat:56,curd:40,cucumber:30,carrot:20,capsicum:15,pepper:0.3,salt:0.4|Mix vegetables with thick curd and fill the bread.
+paneer_sandwich|Paneer sandwich|breakfast,snack|all|1 sandwich|10|12|0|bread_wheat:56,paneer:50,tomato:30,capsicum:15,pepper:0.3,salt:0.4|Fill bread with spiced paneer and toast.
+sabudana_khichdi|Sabudana khichdi|breakfast|west|1 plate|15|20|1|sabudana:55,potato:40,peanuts:18,ghee:6,cumin:1,green_chilli:2,lemon:4,salt:0.9|Soak the pearls, then toss with potato, crushed peanuts and cumin.|soak:4
+kuttu_chilla|Kuttu chilla|breakfast|north|2 chillas|12|20|1|kuttu:50,potato:35,curd:50,oil:6,cumin:1,green_chilli:2,salt:0.9|Make a buckwheat batter with grated potato and cook on a tawa.
+thalipeeth|Thalipeeth with curd|breakfast|west|2 pieces|20|25|1|jowar:25,bajra:15,besan:15,rice_flour:10,onion:25,curd:80,oil:6,@J|Pat a mixed-flour dough thin and cook on a tawa.
+puffed_rice_bhel|Homemade bhel|snack|west|1 bowl|10|10|1|puffed_rice:25,onion:20,tomato:25,cucumber:20,peanuts:10,tamarind:3,coriander_leaves:3,salt:0.5|Toss everything just before eating.
+roasted_chana|Roasted chana|snack|all|1 handful|1|1|0|kala_chana:30,salt:0.2|Eat as is, or roast boiled chana until crisp.
+roasted_makhana|Roasted makhana|snack|north|1 bowl|8|10|0|makhana:20,ghee:3,pepper:0.3,salt:0.3|Roast slowly in ghee until crisp.
+roasted_peanuts|Roasted peanuts|snack|all|1 handful|2|8|0|peanuts:25,salt:0.2|Dry-roast until fragrant.
+boiled_chana_chaat|Kala chana chaat|snack|north|1 bowl|10|35|1|kala_chana:35,onion:20,tomato:30,lemon:5,coriander_leaves:3,salt:0.5|Soak overnight, boil and toss with onion, tomato and lemon.|soak:8
+corn_chaat|Corn chaat|snack|all|1 bowl|8|15|1|corn:110,onion:15,lemon:5,butter:3,chilli_powder:0.3,salt:0.4|Boil the corn and toss with lemon and spices.
+sweet_potato_chaat|Shakarkandi chaat|snack|north|1 bowl|8|30|1|sweet_potato:130,lemon:6,cumin:0.5,chilli_powder:0.3,salt:0.4|Roast or boil the sweet potato and toss with lemon and cumin.
+fruit_banana|Banana|snack|all|1 large|1|1|0|banana:110|Eat as is.
+fruit_apple|Apple with almonds|snack|all|1 apple, 8 almonds|2|2|0|apple:140,almond:10|Slice and serve.
+fruit_guava|Guava|snack|all|1 large|2|2|0|guava:140,salt:0.1|Slice and sprinkle with a pinch of salt.
+fruit_papaya|Papaya bowl|snack|all|1 bowl|4|4|0|papaya:180|Cube and serve.
+fruit_orange|Orange|snack|all|2 small|2|2|0|orange:170|Peel and serve.
+fruit_chaat|Mixed fruit bowl|snack|all|1 bowl|8|8|0|apple:60,banana:50,papaya:60,pomegranate:25,lemon:4|Cube the fruit and toss with lemon.
+banana_shake|Banana milkshake without sugar|snack|all|1 glass|5|5|0|milk:200,banana:90|Blend until smooth.
+lassi|Lightly sweet lassi|snack|north|1 glass|4|4|0|curd:160,sugar:7|Blend curd with a little sugar and water.
+fruit_curd|Curd with fruit and seeds|snack|all|1 bowl|5|5|0|curd:140,pomegranate:40,flaxseed:6,honey:4|Top curd with fruit and ground flaxseed.
+milk_glass|Glass of milk|snack|all|1 glass|2|4|0|milk:220|Warm and serve.
+masala_chai|Masala chai with roasted chana|snack|all|1 cup, 1 handful|6|8|0|milk:90,sugar:6,ginger:2,tea_leaves:2,kala_chana:20|Simmer tea with ginger and milk; serve with roasted chana.
+dates_nuts|Dates and walnuts|snack|all|3 dates, 4 halves|1|1|0|dates:25,walnut:12|Eat as is.
+til_chikki|Til and peanut chikki|snack|west|1 small piece|15|20|0|sesame:10,peanuts:10,jaggery:12|Set roasted seeds in melted jaggery and cut when cool.
+paneer_cubes|Pepper paneer cubes|snack|north|1 small bowl|6|8|1|paneer:55,oil:2,pepper:0.4,salt:0.3|Pan-toast paneer cubes with black pepper.
+boiled_eggs|Boiled eggs|snack|all|2 eggs|3|12|0|egg:100,pepper:0.2,salt:0.3|Boil for 9-10 minutes and season.
+dhokla|Khaman dhokla|snack,breakfast|west|4 pieces|12|30|1|besan:40,curd:30,sugar:3,oil:4,yeast_soda:0.6,lemon:4,mustard_seed:1,curry_leaves:1,salt:0.8|Steam a leavened besan batter and pour over a tempering.
+handvo_light|Handvo-style lentil bake|snack,breakfast|west|1 slab|15|45|1|rice:25,chana_dal:15,lauki:50,curd:30,sesame:3,oil:5,@J|Ferment a coarse batter overnight, add lauki and bake or pan-cook.|ferment:14
+veg_soup|Vegetable and moong soup|snack|all|1 large bowl|10|25|0|moong_dal:20,carrot:30,cabbage:30,tomato:40,oil:2,pepper:0.4,salt:0.8|Simmer dal and vegetables and blend lightly.
+soya_snack|Spiced soya chunks|snack|north|1 small bowl|10|20|1|soya_chunks:25,oil:4,lemon:4,chilli_powder:0.4,cumin:0.5,salt:0.6|Soak, squeeze and pan-roast soya with spices.
+tofu_snack|Pepper tofu|snack|all|1 small bowl|8|12|1|tofu:110,oil:3,pepper:0.5,salt:0.5|Pan-toast tofu cubes with pepper.

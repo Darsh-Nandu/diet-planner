@@ -1,0 +1,119 @@
+key,name,fdc_id,proxy,edible,price_kg,class,allergens,veg,tags,aliases
+rice,Rice,169756,,1,50,staple,,vegan,,chawal|chaval|raw rice
+rice_flour,Rice flour,169714,,1,60,staple,,vegan,,chawal ka atta
+poha,Flattened rice (poha),169756,raw white rice,1,65,staple,,vegan,,poha|chivda|aval|flattened rice
+puffed_rice,Puffed rice (murmura),169756,raw white rice,1,90,staple,,vegan,,murmura|muri|pori
+atta,Whole wheat flour,168893,,1,40,staple,wheat;gluten,vegan,,atta|gehu ka atta|whole wheat
+maida,Refined flour,169761,,1,42,staple,wheat;gluten,vegan,,maida|all purpose flour
+suji,Semolina (suji),168933,,1,48,staple,wheat;gluten,vegan,,suji|rava|sooji|rawa
+dalia,Broken wheat (dalia),168893,whole wheat flour,1,55,staple,wheat;gluten,vegan,,dalia|lapsi
+vermicelli,Wheat vermicelli (semiya),168927,dry pasta,1,80,staple,wheat;gluten,vegan,,semiya|sevai|seviyan
+bread_wheat,Whole wheat bread,172688,,1,110,staple,wheat;gluten;soy;milk?,vegetarian,,brown bread|bread
+pav,Pav bun,172818,white bread,1,100,staple,wheat;gluten;milk?;soy?,vegetarian,,pav|bun
+ragi,Finger millet flour (ragi),169702,generic millet,1,60,staple,,vegan,,ragi|nachni|mandua|finger millet
+bajra,Pearl millet flour (bajra),169702,generic millet,1,45,staple,,vegan,,bajra|pearl millet
+jowar,Sorghum flour (jowar),168943,,1,55,staple,,vegan,,jowar|jwari|sorghum
+makki,Maize flour,169697,cornmeal,1,50,staple,,vegan,,makki|makai|corn flour|maize
+oats,Rolled oats,172989,quick oats,1,180,staple,gluten,vegan,,oat|jai
+sabudana,Tapioca pearls (sabudana),169717,,1,90,staple,,vegan,,sabudana|sago
+kuttu,Buckwheat flour (kuttu),170687,,1,160,staple,buckwheat,vegan,,kuttu|buckwheat
+besan,Gram flour (besan),174288,,1,100,pulse,chickpea;legume,vegan,,besan|gram flour
+toor_dal,Toor dal,172436,,1,140,pulse,legume,vegan,,arhar|tur|toor|tuvar|arhar dal
+moong_dal,Moong dal,174256,whole mung beans,1,120,pulse,legume,vegan,,moong|mung|yellow dal
+moong_whole,Green moong,174256,,1,120,pulse,legume,vegan,,sabut moong|green gram
+urad_dal,Urad dal,174259,whole urad,1,130,pulse,legume,vegan,,urad|black gram|sabut urad
+masoor_dal,Masoor dal,174284,,1,95,pulse,legume,vegan,,masoor|red lentil
+chana_dal,Chana dal,173756,whole chickpeas,1,95,pulse,chickpea;legume,vegan,,chana dal|split chickpea
+chickpeas,Kabuli chana,173756,,1,130,pulse,chickpea;legume,vegan,,chole|chana|kabuli chana|garbanzo
+kala_chana,Black chickpeas,173756,chickpeas,1,95,pulse,chickpea;legume,vegan,,kala chana|desi chana
+rajma,Kidney beans (rajma),173744,,1,150,pulse,legume,vegan,,rajma|kidney beans
+lobia,Black-eyed peas (lobia),173758,,1,120,pulse,legume,vegan,,lobia|chawli|black eyed peas
+soya_chunks,Soya chunks,174275,defatted soy flour,1,140,pulse,soy;legume,vegan,,soya|nutrela|meal maker
+tofu,Tofu,172475,,1,300,dairy,soy;legume,vegan,,soya paneer
+peanuts,Peanuts,172430,,1,150,nut,peanut;legume,vegan,,mungfali|groundnut|moongphali
+cashew,Cashews,170162,,1,950,nut,tree_nut,vegan,,kaju
+almond,Almonds,170567,,1,850,nut,tree_nut,vegan,,badam
+walnut,Walnuts,170187,,1,1100,nut,tree_nut,vegan,,akhrot
+sesame,Sesame seeds,170150,,1,220,nut,sesame,vegan,,til
+flaxseed,Flaxseed,169414,,1,180,nut,,vegan,,alsi
+makhana,Lotus seeds (makhana),170149,dried lotus seeds,1,1200,nut,,vegan,,makhana|fox nut
+coconut_fresh,Fresh coconut,170169,,1,130,nut,coconut,vegan,,nariyal|coconut
+coconut_milk,Coconut milk,170172,,1,220,nut,coconut,vegan,,nariyal doodh
+raisins,Raisins,168164,,1,350,nut,sulphite?,vegan,,kishmish
+dates,Dates,171726,,0.9,250,nut,,vegan,,khajur
+milk,Toned milk,171267,2% milk,1,58,dairy,milk,vegetarian,,doodh
+curd,Curd (dahi),170886,low fat yogurt,1,80,dairy,milk,vegetarian,,dahi|yogurt|yoghurt
+paneer,Paneer,,computed from label-style values,1,400,dairy,milk,vegetarian,,cottage cheese
+ghee,Ghee,171314,,1,650,fat,milk,vegetarian,,desi ghee
+butter,Butter,173430,,1,560,fat,milk,vegetarian,,makhan
+cream,Fresh cream,170859,heavy cream,1,250,dairy,milk,vegetarian,,malai
+oil,Sunflower oil,171025,,1,150,fat,,vegan,,cooking oil|refined oil
+mustard_oil,Mustard oil,172337,,1,180,fat,mustard,vegan,,sarson ka tel
+coconut_oil,Coconut oil,171412,,1,300,fat,coconut,vegan,,nariyal tel
+egg,Eggs,171287,,0.88,130,meat,egg,egg,,anda|eggs
+chicken,Chicken,171067,dark meat,1,280,meat,,nonveg,,murgh|murga
+chicken_breast,Chicken breast,171077,,1,340,meat,,nonveg,,chicken breast
+mutton,Mutton (goat),175303,,0.8,800,meat,,nonveg,,goat|gosht
+fish,River fish (rohu),171952,carp,0.8,250,meat,fish,nonveg,,rohu|machli|katla
+mackerel,Mackerel (bangda),173673,spanish mackerel,0.7,280,meat,fish,nonveg,,bangda
+prawns,Prawns,175179,,0.6,550,meat,crustacean,nonveg,,jhinga|shrimp
+potato,Potato,170026,,0.9,25,veg,,vegan,root,aloo|alu
+onion,Onion,170000,,0.9,38,veg,,vegan,root;onion_garlic,pyaz|pyaaz
+tomato,Tomato,170457,,0.95,35,veg,,vegan,,tamatar
+spinach,Spinach,168462,,0.8,40,veg,,vegan,,palak
+methi_leaves,Fenugreek leaves,168462,spinach,0.6,60,veg,,vegan,,methi|kasuri methi
+cauliflower,Cauliflower,169986,,0.6,40,veg,,vegan,,gobi|gobhi|phool gobi
+cabbage,Cabbage,169975,,0.85,30,veg,,vegan,,patta gobi|bandh gobi
+okra,Okra (bhindi),169260,,0.87,60,veg,,vegan,,bhindi|lady finger
+brinjal,Brinjal (baingan),169228,,0.9,45,veg,,vegan,,baingan|eggplant|aubergine
+carrot,Carrot,170393,,0.88,45,veg,,vegan,root,gajar
+beans,French beans,169961,,0.9,70,veg,legume,vegan,,beans|farasbi
+capsicum,Capsicum,170427,,0.85,70,veg,,vegan,,shimla mirch|bell pepper
+peas,Green peas,170419,,1,100,veg,legume,vegan,,matar
+lauki,Bottle gourd (lauki),169232,,0.8,35,veg,,vegan,,lauki|doodhi|ghiya|bottle gourd
+karela,Bitter gourd (karela),168393,,0.83,50,veg,,vegan,,karela|bitter gourd
+tori,Ridge gourd (tori),168414,sponge gourd,0.8,45,veg,,vegan,,tori|turai|ridge gourd
+pumpkin,Pumpkin,168448,,0.75,35,veg,,vegan,,kaddu|sitaphal
+radish,Radish,168451,,0.8,30,veg,,vegan,root,mooli
+cucumber,Cucumber,168409,,0.95,35,veg,,vegan,,kheera|kakdi
+mushroom,Mushroom,169251,,0.95,250,veg,,vegan,,khumb
+beetroot,Beetroot,169145,,0.8,45,veg,,vegan,root,chukandar
+sweet_potato,Sweet potato,168482,,0.85,45,veg,,vegan,root,shakarkandi
+drumstick,Drumstick pods,170483,,0.6,90,veg,,vegan,,moringa|sahjan
+corn,Sweet corn,169998,,1,80,veg,,vegan,,bhutta|makai dana
+raw_banana,Raw banana,168215,,0.65,50,veg,,vegan,,kaccha kela|plantain
+raw_jackfruit,Raw jackfruit,174687,ripe jackfruit,0.6,60,veg,,vegan,,kathal
+sarson_leaves,Mustard leaves,169256,,0.8,50,veg,mustard,vegan,,sarson ka saag
+sprouts,Moong sprouts,169957,,1,120,veg,legume,vegan,,ankurit moong
+lettuce,Lettuce,169249,,0.8,150,veg,,vegan,,salad patta
+ginger,Ginger,169231,,0.9,120,aromatic,,vegan,root,adrak
+garlic,Garlic,169230,,0.87,200,aromatic,,vegan,root;onion_garlic,lehsun|lasun
+green_chilli,Green chilli,170497,,1,80,aromatic,,vegan,,hari mirch
+coriander_leaves,Coriander leaves,169997,,0.8,100,aromatic,,vegan,,dhania patta|hara dhania
+mint,Mint,173475,,0.7,120,aromatic,,vegan,,pudina
+curry_leaves,Curry leaves,169997,coriander leaves,0.9,150,aromatic,,vegan,,kadi patta
+lemon,Lemon juice,167747,,1,200,aromatic,,vegan,,nimbu
+tamarind,Tamarind,167763,,1,200,aromatic,,vegan,,imli
+banana,Banana,173944,,0.65,55,fruit,,vegan,,kela
+apple,Apple,171689,,0.9,160,fruit,,vegan,,seb
+papaya,Papaya,169926,,0.65,50,fruit,,vegan,,papita
+guava,Guava,173044,,0.95,70,fruit,,vegan,,amrood|peru
+orange,Orange,169918,,0.72,80,fruit,,vegan,,santra|narangi
+mango,Mango,169910,,0.65,110,fruit,,vegan,,aam
+pomegranate,Pomegranate,169134,,0.6,180,fruit,,vegan,,anar
+sugar,Sugar,169655,,1,46,sweet,,vegan,,cheeni|chini
+jaggery,Jaggery (gur),168833,brown sugar,1,70,sweet,,vegan,,gur|gud
+honey,Honey,169640,,1,400,sweet,,vegetarian,,shahad
+salt,Salt,173468,,1,28,spice,,vegan,,namak
+cumin,Cumin,170923,,1,350,spice,,vegan,,jeera
+mustard_seed,Mustard seeds,170929,,1,120,spice,mustard,vegan,,rai|sarson
+turmeric,Turmeric,172231,,1,250,spice,,vegan,,haldi
+chilli_powder,Red chilli powder,170932,cayenne,1,350,spice,,vegan,,lal mirch
+coriander_powder,Coriander powder,170922,,1,250,spice,,vegan,,dhania powder
+garam_masala,Garam masala,170924,curry powder,1,700,spice,unknown_mix?,vegan,,garam masala
+sambar_powder,Sambar powder,170924,curry powder,1,450,spice,chickpea?;legume?;mustard?;unknown_mix?,vegan,,sambar masala
+hing,Asafoetida (hing),,no composition data; trace amounts,1,3000,spice,wheat?;gluten?,vegan,,hing|asafoetida
+fenugreek_seed,Fenugreek seeds,171324,,1,120,spice,,vegan,,methi dana
+pepper,Black pepper,170931,,1,900,spice,,vegan,,kali mirch
+tea_leaves,Tea,,brewed tea has negligible nutrients,1,450,spice,,vegan,,chai patti
+yeast_soda,Baking soda,175040,,1,150,spice,,vegan,,eno|meetha soda

@@ -1,0 +1,34 @@
+# What happens when things go wrong
+
+Every row is something the app has to get right without help. Most have a test in `tests/`.
+
+| Problem | What the app does |
+|---|---|
+| Wrong units, impossible or missing profile values | Rejects with the field name; never echoes the value |
+| Safety question not answered | Treated as unknown: no weight loss, or no plan |
+| Bad dish or ingredient row | Row is quarantined; app refuses to start if under 50 dishes survive |
+| Missing nutrient | Shown as unknown, never zero |
+| Missing price | Listed as unpriced; the dish cannot be used in a strict budget |
+| Bad price feed (wrong units, 3x jumps, mostly broken, empty) | Rejected; previous prices stay |
+| Allergen unknown, such as shop-bought spice mixes | Treated as unsafe for anyone with an allergy |
+| Coeliac disease, but gluten not ticked as an allergy | Gluten is left out anyway, by the same rule as an allergy |
+| New allergy after a plan was made | Old dishes are blocked on view, even in locked meals |
+| A meal is marked as eaten | What it used, for the whole household, comes out of the pantry, never below zero. Things without an amount stay. Undo puts it back |
+| Food is added to the pantry through chat | Undo takes it out again, unless the user changed that amount since |
+| The newest weight, logged or in the profile, reaches the goal or the healthy range | Weight loss stops. Targets, new plans and edits all use the newest weight, and an older weight-loss plan says it no longer suits |
+| No root vegetables | Ginger, and a little carrot among other vegetables, are left out of dishes, their cost and the shopping list. Dishes built on a root, onion or garlic are never planned |
+| No chilli heat | Mild dishes are cooked without their chilli, in the recipe, cost and shopping list. Medium and hot dishes, and mild ones with a ready spice mix, are never planned |
+| A dish is marked spice 0 but lists chilli or a ready spice mix | It is left out when the app starts, and logged |
+| A dish needs soaking or fermenting | It is planned only when there is time to start. The plan gives the latest hour to begin, never at night (field 11 in `dishes.txt`) |
+| Calorie needs change, or a new allergy, after some meals were eaten | Eaten and past meals stay as history; the new rules apply to everything still to cook |
+| Requirements clash | Names the cause, the smallest fix found, and whether it is proven |
+| Solver slow, crashed or wrong | Backup planner, same final check; otherwise the old plan is kept |
+| Taste model file missing or out of date | Works from dish tags only; `/ready` shows it |
+| Chat model down or returns nonsense | Ignored; pattern rules and direct edits still work |
+| Double click, two devices, retries | One plan is made; stale edits get "reload" |
+| Photo is damaged, too large, or not a photo | Clear message, nothing saved |
+| Photo model missing or busy | The button is hidden, or "try again in a minute". Tapping things in still works |
+| Forgotten password | A link by email that works once, for 30 minutes. Using it ends every older sign-in. The answer never tells whether an account exists |
+| Mail settings half filled in | Refuses to start |
+| Wrong encryption key | Stops with "data locked" instead of planning from partial data |
+| Unexpected error | Generic message, nothing saved, no health data in logs |

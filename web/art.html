@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Art sheet</title>
+<style>body{margin:0;background:#bfe3c4;font:12px sans-serif;color:#241029}main{display:flex;flex-wrap:wrap;gap:6px 10px;padding:12px}figure{margin:0;width:132px;text-align:center}.p{position:relative;image-rendering:pixelated;margin:auto}.p img{position:absolute;image-rendering:pixelated}</style>
+<main id="m"></main>
+<script type="module">
+import { serve, plate } from "/src/art/serve.ts"; import { allDishes } from "/src/art/dishes.ts";
+const q=new URLSearchParams(location.search), size=+(q.get("size")||64), px=+(q.get("px")||2), t=q.get("t")||"light"; if(t==="dark"){document.body.style.background="#12312c";document.body.style.color="#eee"}
+const show=(name,items)=>{const f=document.createElement("figure");f.style.width=size*px+4+"px";const d=document.createElement("div");d.className="p";d.style.cssText=`width:${size*px}px;height:${size*px}px`;
+ const add=(a,x,y)=>{const i=new Image();i.src=a.src;i.style.cssText=`left:${x*px}px;top:${y*px}px;width:${a.w*px}px;height:${a.h*px}px`;d.append(i)};add(plate(size,t),0,0);for(const s of serve(items,size,t))add(s,s.x,s.y);f.append(d,name);m.append(f)};
+const combos=[["sambar","ghee_roti:.5","coconut_chutney"],["palak_paneer","roti:1.5","jeera_aloo","curd_side"],["dal_tadka","rice_plain","bhindi_masala"],["rajma_masala","jeera_rice","kachumber"],["soya_pulao:2","curd_side"],["chicken_curry","rice_plain:1.5","cabbage_thoran"],["dal_makhani","roti:3","aloo_gobi","cucumber_raita"],["fish_curry_mustard","rice_plain","beans_poriyal"]];
+if(q.get("set")!=="all")for(const c of combos)show(c.join(" "),c.map(x=>{const[d,s]=x.split(":");return{dish:d,servings:s?+s:1}}));
+if(q.get("set")!=="combo")for(const d of allDishes())show(d,[{dish:d,servings:1}]);
+if(q.get("set")==="goods"){m.textContent="";const{allGoods,good}=await import("/src/art/goods.ts");for(const k of allGoods()){const f=document.createElement("figure");f.style.width=size>70?size+"px":"92px";const i=new Image(),a=good(k,t);i.src=a.src;i.style.cssText=`width:${a.w*px}px;height:${a.h*px}px;image-rendering:pixelated`;f.append(i,k);m.append(f)}}
+</script>
