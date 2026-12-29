@@ -15,7 +15,7 @@ mkdirSync(dir, { recursive: true });
 
 const py = root + ".venv/bin/python";
 const back = spawn(existsSync(py) ? py : "uv", [...(existsSync(py) ? [] : ["run", "python"]), "-m", "uvicorn", "app.main:app", "--port", API_PORT, "--log-level", "warning"], {
-  cwd: root, stdio: "inherit", env: { ...process.env, DATABASE_URL: `sqlite:///${dir}demo.db`, DIET_KEY_FILE: dir + "dev.key", PLANS_PER_10_MIN: "400", MAIL_OUTBOX: dir + "outbox", SITE_URL: "http://localhost:5190" },
+  cwd: root, stdio: "inherit", env: { ...process.env, DATABASE_URL: `sqlite:///${dir}demo.db`, DIET_KEY_FILE: dir + "dev.key", PLANS_PER_10_MIN: "400" },
 });
 const stop = () => { back.kill(); process.exit(); };
 process.on("SIGINT", stop); process.on("SIGTERM", stop);

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { call, type Fail, type Item } from "../api";
 import { Icon } from "../art/Icon";
 import { cap, inr } from "../format";
@@ -79,9 +79,9 @@ function Email({ value, set, wrong, hint }: { value: string; set: (t: string) =>
   const id = useId();
   return <div className="field"><label htmlFor={id}>Email</label><span><input id={id} type="email" name="email" autoComplete="email" inputMode="email" value={value} aria-invalid={Boolean(wrong)} aria-describedby={`${id}h`} onChange={(e) => set(e.target.value)} /></span><p className="hint" id={`${id}h`} data-wrong={wrong ? true : undefined}>{wrong ?? hint}</p></div>;
 }
-function Password({ value, set, wrong, fresh, label = "Password" }: { value: string; set: (t: string) => void; wrong?: string; fresh: boolean; label?: string }) {
+function Password({ value, set, wrong, fresh }: { value: string; set: (t: string) => void; wrong?: string; fresh: boolean }) {
   const id = useId(), [show, setShow] = useState(false);
-  return <div className="field"><label htmlFor={id}>{label}</label><span><input id={id} type={show ? "text" : "password"} name="password" autoComplete={fresh ? "new-password" : "current-password"} value={value} aria-invalid={Boolean(wrong)} aria-describedby={`${id}h`} onChange={(e) => set(e.target.value)} /><button type="button" className="btn" aria-pressed={show} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button></span><p className="hint" id={`${id}h`} data-wrong={wrong ? true : undefined}>{wrong ?? (fresh && "At least 10 characters.")}</p></div>;
+  return <div className="field"><label htmlFor={id}>Password</label><span><input id={id} type={show ? "text" : "password"} name="password" autoComplete={fresh ? "new-password" : "current-password"} value={value} aria-invalid={Boolean(wrong)} aria-describedby={`${id}h`} onChange={(e) => set(e.target.value)} /><button type="button" className="btn" aria-pressed={show} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button></span><p className="hint" id={`${id}h`} data-wrong={wrong ? true : undefined}>{wrong ?? (fresh && "At least 10 characters. Save it somewhere safe, because a lost password can't be replaced.")}</p></div>;
 }
 
 /** Create an account, or sign in. */
@@ -117,9 +117,8 @@ export function Door({ session, isNew }: { session: Session; isNew: boolean }) {
         {session.ended && !wrong.form && <p className="say" role="status">You have been signed out. Please sign in again. Your plan is saved.</p>}
         <nav className="join-tabs" aria-label="New or returning"><a className="tool" aria-current={isNew ? "page" : undefined} href="#/join">Create an account</a><a className="tool" aria-current={isNew ? undefined : "page"} href="#/signin">Sign in</a></nav>
         <form noValidate onSubmit={(e) => { e.preventDefault(); if (!busy) void send(); }}>
-          <Email value={email} set={setEmail} wrong={wrong.email} hint={isNew ? "Use an address you can open. It is the only way to get back in if you forget your password." : undefined} />
+          <Email value={email} set={setEmail} wrong={wrong.email} hint={isNew ? "You sign in with it. We never send you anything." : undefined} />
           <Password value={pass} set={setPass} fresh={isNew} wrong={wrong.password} />
-          {!isNew && <p className="forgot"><a className="link" href="#/forgot">Forgot your password?</a></p>}
           <Glide open={isNew}><div className="ticks">
             <div data-wrong={wrong.adult ? true : undefined}><Tick on={adult} set={setAdult} note={wrong.adult}>I am 18 or older</Tick></div>
             <div data-wrong={wrong.ok ? true : undefined}><Tick on={ok} set={setOk} note={wrong.ok ?? "Your profile, plans, kitchen, prices and log are stored in encrypted form and used to plan your meals. You can download or delete everything at any time."}>You may store my health answers</Tick></div>
@@ -131,71 +130,5 @@ export function Door({ session, isNew }: { session: Session; isNew: boolean }) {
         <p className="hint">Dishes are drafted by AI and not yet checked by a cook or dietitian. This is a planning tool, not medical advice.</p>
       </div>
     </div>
-  );
-}
-
-/** Ask for a reset link. It never says whether an account exists, because that is nobody else's business. */
-export function Forgot() {
-  const [email, setEmail] = useState(""), [wrong, setWrong] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), [sent, setSent] = useState<{ to: string; minutes: number } | null>(null), done = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { document.title = "Forgot your password, Thali"; }, []);
-  useEffect(() => { if (sent) done.current?.focus(); }, [sent]);
-  const send = async () => {
-    if (!isEmail(email)) { setWrong({ email: NO_EMAIL }); return toWrong(); }
-    setWrong({}); setBusy(true);
-    try { setSent({ to: email.trim(), ...(await call<{ minutes: number }>("POST", "/auth/forgot", { email: email.trim() })) }); } catch (e) { setWrong({ form: inr((e as Fail).message) }); }
-    setBusy(false);
-  };
-  return (
-    <div className="welcome door"><Scene /><div className="join">
-      {sent ? <>
-        <h1 ref={done} tabIndex={-1}>Check your email</h1>
-        <p className="lead">If <b className="address">{sent.to}</b> has an account here, a link is on its way. It works once, for {sent.minutes} minutes.</p>
-        <p>Nothing after a few minutes? Look in your spam folder, and check that this is the address you signed up with.</p>
-        <div className="row"><button type="button" className="btn" onClick={() => setSent(null)}>Try again</button><a className="btn" href="#/signin">Back to sign in</a></div>
-      </> : <>
-        <h1>Forgot your password?</h1>
-        <p className="lead">Type the email address you signed up with. We send you a link to choose a new password. Your plan is safe.</p>
-        <form noValidate onSubmit={(e) => { e.preventDefault(); if (!busy) void send(); }}>
-          <Email value={email} set={setEmail} wrong={wrong.email} />
-          <p className="say" role="alert" hidden={!wrong.form}>{wrong.form}</p>
-          <button type="submit" className="btn btn-main btn-big" aria-busy={busy}>{busy ? "One moment" : "Send me a link"} <Icon name="right" /></button>
-        </form>
-        <p><a className="link" href="#/signin">Back to sign in</a></p>
-      </>}
-    </div></div>
-  );
-}
-
-/** Where the link from the email leads. The token leaves the address bar at once, so it does not stay in the history. */
-export function NewPassword({ session, id }: { session: Session; id: string }) {
-  const [token, setToken] = useState<string>(() => id || (history.state?.reset ?? "")), [pass, setPass] = useState(""), [keep, setKeep] = useState(false), [wrong, setWrong] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), [dead, setDead] = useState(!token);
-  useEffect(() => { document.title = "Choose a new password, Thali"; }, []);
-  useEffect(() => { if (id) { setToken(id); setDead(false); history.replaceState({ reset: id }, "", "#/reset"); } }, [id]); // the tab remembers it, so a reload does not lose it
-  const send = async () => {
-    if (pass.length < 10) { setWrong({ password: "Use at least 10 characters." }); return toWrong(); }
-    setWrong({}); setBusy(true);
-    try { session.enter((await call<{ token: string }>("POST", "/auth/reset", { token, password: pass })).token, keep); } catch (e) {
-      const f = e as Fail, field = f.extra.fields?.[0];
-      if (f.code === "link_used" || field?.field === "token") setDead(true); else setWrong(field ? { password: field.problem } : { form: inr(f.message) });
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="welcome door"><Scene /><div className="join">
-      {dead ? <section role="alert">
-        <h1>This link does not work any more</h1>
-        <p className="lead">A link works once, and only for a short time. Nothing was changed just now. Ask for a new link and open the latest email.</p>
-        <a className="btn btn-main btn-big" href="#/forgot">Send me a new link <Icon name="right" /></a>
-      </section> : <>
-        <h1>Choose a new password</h1>
-        <p className="lead">You will be signed in here, and signed out everywhere else.</p>
-        <form noValidate onSubmit={(e) => { e.preventDefault(); if (!busy) void send(); }}>
-          <Password value={pass} set={setPass} wrong={wrong.password} fresh label="New password" />
-          <Tick on={keep} set={setKeep} note="Leave this off on a shared phone or computer.">Stay signed in on this device</Tick>
-          <p className="say" role="alert" hidden={!wrong.form}>{wrong.form}</p>
-          <button type="submit" className="btn btn-main btn-big" aria-busy={busy}>{busy ? "One moment" : "Save and sign in"} <Icon name="right" /></button>
-        </form>
-      </>}
-    </div></div>
   );
 }

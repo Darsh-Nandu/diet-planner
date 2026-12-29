@@ -19,7 +19,7 @@ import { Start } from "./pages/Start";
 import { TastePage } from "./pages/Taste";
 import { Today } from "./pages/Today";
 import { Weight } from "./pages/Weight";
-import { Door, Forgot, Landing, NewPassword } from "./pages/Welcome";
+import { Door, Landing } from "./pages/Welcome";
 import { You } from "./pages/You";
 import { Bar } from "./ui/Bar";
 import { Quiet } from "./ui/bits";
@@ -28,16 +28,16 @@ import { Plate } from "./ui/Plate";
 import { switchTheme, useTheme } from "./ui/theme";
 
 export function App() {
-  const session = useSession(), { page } = useRoute();
+  const session = useSession();
   if (session.token === undefined) return <><TopBar /><main><Quiet title="Opening" busy /></main></>;
-  if (session.token && page !== "reset") return <Home key={session.token} session={session} />;
+  if (session.token) return <Home key={session.token} session={session} />;
   return <Outside session={session} />;
 }
 
 function Outside({ session }: { session: Session }) {
-  const { page, id } = useRoute(), door = page === "join" || page === "signin";
+  const { page } = useRoute(), door = page === "join" || page === "signin";
   useArrival();
-  return <><TopBar end={page !== "signin" && <a className="top-link" href="#/signin">Sign in</a>} /><main><div key={door ? "door" : page} tabIndex={-1}>{door ? <Door session={session} isNew={page === "join"} /> : page === "forgot" ? <Forgot /> : page === "reset" ? <NewPassword session={session} id={id} /> : <Landing gone={session.gone} />}</div></main></>;
+  return <><TopBar end={page !== "signin" && <a className="top-link" href="#/signin">Sign in</a>} /><main><div key={door ? "door" : page} tabIndex={-1}>{door ? <Door session={session} isNew={page === "join"} /> : <Landing gone={session.gone} />}</div></main></>;
 }
 
 const PAGES: Record<string, () => React.ReactNode> = { start: () => <Start />, plan: () => <PlanPage />, shopping: () => <Shopping />, kitchen: () => <Kitchen />, prices: () => <Prices />, charts: () => <Charts />, dish: () => <DishPage />, you: () => <You />, profile: () => <ProfilePage />, weight: () => <Weight />, taste: () => <TastePage />, settings: () => <Settings />, help: () => <Help /> };

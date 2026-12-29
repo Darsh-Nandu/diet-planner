@@ -614,7 +614,7 @@ def test_one_visitor_cannot_try_many_accounts(client, monkeypatch):
     monkeypatch.setattr(main, "visitor_limit", main.Throttle(5, 900))
     guess = lambda i, **k: client.post("/auth/login", json={"email": f"p{i}@example.test", "password": "a wrong guess"}, **k).status_code  # noqa: E731
     assert [guess(i) for i in range(6)] == [401] * 5 + [429]
-    assert client.post("/auth/reset", json={"token": "x" * 30, "password": "correct horse 2"}).status_code == 429
+    assert client.post("/auth/register", json={"email": "new@example.test", "password": "correct horse 2", "consent_health_data": True, "over_18": True}).status_code == 429
     assert guess(9, headers={"X-Forwarded-For": "203.0.113.9"}) == 429  # a header anyone can send does not make a new visitor
     assert client.get("/profile").status_code != 429  # people who are signed in are not affected
 
@@ -645,3 +645,17 @@ def test_a_large_request_is_refused_even_when_it_hides_its_size(client):
             yield b"0" * 50_000
     assert client.put("/pantry", content=endless(), headers={"Content-Type": "application/json"}).status_code == 413
     assert client.get("/pantry").json() == {"rice": 500}
+
+
+def test_an_older_database_loses_its_password_links(tmp_path):
+    import sqlalchemy as sa
+
+    from app.store import Store
+    url = f"sqlite:///{tmp_path}/old.db"
+    old = Store(url, key=b"k" * 32)
+    uid = old.register("old@example.test", "correct horse 1", {})
+    with old.tx() as c:
+        c.execute(sa.text("CREATE TABLE resets (token_hash TEXT, user_id TEXT, expires FLOAT)"))
+        c.execute(sa.text("INSERT INTO resets VALUES ('x', 'y', 1)"))
+    new = Store(url, key=b"k" * 32)
+    assert "resets" not in sa.inspect(new.engine).get_table_names() and new.login("old@example.test", "correct horse 1") == uid

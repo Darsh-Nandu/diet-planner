@@ -30,7 +30,6 @@ Every row is something the app has to get right without help. Most have a test i
 | Photo model missing or busy | The button is hidden, or "try again in a minute". Tapping things in still works |
 | One visitor tries many passwords or makes many accounts | After 60 tries in 15 minutes, or 20 new accounts in an hour, they have to wait. One email also allows only 10 tries |
 | A request is far too large, or hides its size | Refused before anything reads it all |
-| Forgotten password | A link by email that works once, for 30 minutes. Using it ends every older sign-in. The answer never tells whether an account exists |
-| Mail settings half filled in | Refuses to start |
+| Forgotten password | It can't be replaced, and the sign-up page says so. The person needs a new account with another email address |
 | Wrong encryption key | Stops with "data locked" instead of planning from partial data |
 | Unexpected error | Generic message, nothing saved, no health data in logs |

@@ -47,7 +47,6 @@ def client(svc):
     from app import main
     main.app.state.svc = svc
     main.login_limit.hits.clear()
-    main.reset_limit.hits.clear()
     main.visitor_limit.hits.clear()
     main.join_limit.hits.clear()
     with TestClient(main.app, raise_server_exceptions=False) as c:

@@ -19,7 +19,6 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 SESSION_DAYS = 30
 KEEP_VERSIONS = 20
-RESET_MINUTES = 30
 
 
 class Locked(RuntimeError):
@@ -62,10 +61,8 @@ feedback = sa.Table("feedback", meta, sa.Column("id", sa.Integer, primary_key=Tr
                     sa.Column("kind", sa.String(12)), sa.Column("reason", sa.String(20)), sa.Column("ts", sa.Float))
 idem = sa.Table("idempotency", meta, sa.Column("user_id", sa.String(36), primary_key=True), sa.Column("key", sa.String(80), primary_key=True),
                 sa.Column("request_hash", sa.String(64)), sa.Column("blob", sa.LargeBinary), sa.Column("ts", sa.Float))
-resets = sa.Table("resets", meta, sa.Column("token_hash", sa.String(64), primary_key=True),
-                  sa.Column("user_id", sa.String(36), index=True), sa.Column("expires", sa.Float))
 _HASHING = threading.BoundedSemaphore(2)  # each check takes 32 MB, so a crowd at the door must not fill the memory
-OWNED = (sessions, resets, docs, history, feedback, idem)
+OWNED = (sessions, docs, history, feedback, idem)
 
 
 class Store:
@@ -80,6 +77,8 @@ class Store:
         self.key = key or load_key()
         self.aes = AESGCM(self.key)
         meta.create_all(self.engine)
+        with self.engine.begin() as c:
+            c.execute(sa.text("DROP TABLE IF EXISTS resets"))  # left in older databases by password reset, which is gone
 
     # --- encryption: the owner and record type are bound in, so blobs cannot be swapped between users ---
     def seal(self, aad: str, obj) -> bytes:
@@ -140,36 +139,6 @@ class Store:
     def logout(self, token: str):
         with self.tx() as c:
             c.execute(sessions.delete().where(sessions.c.token_hash == hashlib.sha256(token.encode()).hexdigest()))
-
-    # --- forgotten passwords: only a hash of the link's token is kept ---
-    def start_reset(self, email: str) -> str | None:
-        """A token for a reset link, or None when no account has this email."""
-        tok = secrets.token_urlsafe(32)
-        with self.tx() as c:
-            c.execute(resets.delete().where(resets.c.expires < time.time()))
-            row = c.execute(sa.select(users.c.id).where(users.c.email_hash == self._mail(email))).first()
-            if not row:
-                return None
-            c.execute(resets.insert().values(token_hash=hashlib.sha256(tok.encode()).hexdigest(), user_id=row.id,
-                                             expires=time.time() + RESET_MINUTES * 60))
-        return tok
-
-    def finish_reset(self, token: str, password: str) -> str | None:
-        """Sets the new password once. Ends every other link and every sign-in of the account, in case someone else had the old password."""
-        live = sa.and_(resets.c.token_hash == hashlib.sha256(token.encode()).hexdigest(), resets.c.expires > time.time())
-        with self.tx() as c:
-            row = c.execute(sa.select(resets.c.user_id).where(live)).first()
-        if not row:
-            return None
-        salt = secrets.token_bytes(16)
-        pw = f"{salt.hex()}${self._pw(password, salt).hex()}"
-        with self.tx() as c:
-            if c.execute(resets.delete().where(live)).rowcount != 1:  # two tries at once: only one wins
-                return None
-            c.execute(users.update().where(users.c.id == row.user_id).values(pw=pw))
-            for t in (resets, sessions):
-                c.execute(t.delete().where(t.c.user_id == row.user_id))
-        return row.user_id
 
     def delete_user(self, uid: str):
         with self.tx() as c:

@@ -25,9 +25,7 @@ A front page, sign-up, eight setup pages, 12 screens and a Help page. "Thali" is
 
 Look at the built page too, not only the dev server: the build rewrites the styles.
 
-For password resets, also set the mail settings and `SITE_URL` from the main README. In `npm run demo` the emails land as files in `.demo/outbox/`.
-
-Still missing for the public: a mail service, a real name and domain, and everything under "Before any public launch" in the main README.
+Still missing for the public: a real name and domain, and everything under "Before any public launch" in the main README.
 
 ## The way through
 

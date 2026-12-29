@@ -11,16 +11,16 @@ import time
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import Field, ValidationError
 
-from app import mail, vision
+from app import vision
 from app.schemas import FeedbackIn, PlanSettings, Profile, Slot, Slug, Strict, WeightIn
 from app.service import Problem, Service
-from app.store import RESET_MINUTES, Conflict, Locked, Store
+from app.store import Conflict, Locked, Store
 
 log = logging.getLogger("diet.api")
 CONSENT_VERSION = "2026-12-28"
@@ -37,15 +37,6 @@ class Register(Strict):
 class Login(Strict):
     email: str = Field(max_length=200)
     password: str = Field(max_length=200)
-
-
-class Forgot(Strict):
-    email: str = Field(min_length=5, max_length=200, pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")
-
-
-class Reset(Strict):
-    token: str = Field(min_length=20, max_length=100)
-    password: str = Field(min_length=10, max_length=200)
 
 
 class EditsIn(Strict):
@@ -123,14 +114,13 @@ class BodyLimit:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    mail.check()
     if not getattr(app.state, "svc", None):
         app.state.svc = Service(Store(), solver_seconds=float(os.getenv("SOLVER_SECONDS", "6")))
     yield
 
 
 app = FastAPI(title="Diet planner", version="0.1.0", lifespan=lifespan)
-login_limit, reset_limit, plan_limit = Throttle(10, 900), Throttle(3, 900), Throttle(int(os.getenv("PLANS_PER_10_MIN", "40")), 600)
+login_limit, plan_limit = Throttle(10, 900), Throttle(int(os.getenv("PLANS_PER_10_MIN", "40")), 600)
 visitor_limit, join_limit = Throttle(60, 900), Throttle(20, 3600)  # for one address, whatever emails it tries. A campus can share one.
 photo_limit, finder = Throttle(20, 600), vision.Finder()
 
@@ -215,7 +205,7 @@ def ready(s: S):
     s.store.popularity()
     return {"ready": True, "dishes": len(s.cat.dishes), "quarantined": len(s.cat.quarantined), "taste_model": s.taste.degraded or "ok",
             "prices": {k: v if k != "stale" else len(v) for k, v in s.price_info.items()},
-            "mail": "ok" if mail.ready() else "off (no password reset)", "chat_model": os.getenv("OLLAMA_MODEL") or "off (pattern rules only)",
+            "chat_model": os.getenv("OLLAMA_MODEL") or "off (pattern rules only)",
             "photo_model": "ok" if finder.ready else "off (run ml.build_photo_model)", "counters": s.counters}
 
 
@@ -243,38 +233,6 @@ def login(b: Login, s: S, req: Request):
     uid = s.store.login(b.email, b.password)
     if not uid:
         raise Problem(401, "bad_login", "The email or password is wrong.")
-    return {"token": s.store.new_session(uid)}
-
-
-def _send_reset(store: Store, email: str):
-    try:
-        if tok := store.start_reset(email):
-            mail.deliver(email, "Choose a new password", (
-                "Someone asked for a new password for your meal planner account.\n\n"
-                f"To choose one, open this link within {RESET_MINUTES} minutes. It works once.\n\n{mail.reset_link(tok)}\n\n"
-                "If this was not you, you can ignore this email. Your password has not changed.\n"))
-    except Exception as e:  # never the message: it can hold the address
-        log.error("reset email not sent: %s", type(e).__name__)
-
-
-@app.post("/auth/forgot", status_code=202)
-def forgot(b: Forgot, s: S, later: BackgroundTasks, req: Request):
-    """Answers the same, and as fast, whether or not the account exists: everything that differs happens after the answer."""
-    if not mail.ready():
-        raise Problem(503, "mail_off", "We can't send emails right now, so a password can't be reset.")
-    visitor_limit.check(visitor(req))
-    email = b.email.strip()
-    reset_limit.check(email.lower())
-    later.add_task(_send_reset, s.store, email)
-    return {"minutes": RESET_MINUTES}
-
-
-@app.post("/auth/reset")
-def reset(b: Reset, s: S, req: Request):
-    visitor_limit.check(visitor(req))
-    uid = s.store.finish_reset(b.token, b.password)
-    if not uid:
-        raise Problem(410, "link_used", "This link has expired or was already used. Please ask for a new one.")
     return {"token": s.store.new_session(uid)}
 
 

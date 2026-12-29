@@ -272,7 +272,7 @@ flowchart LR
   and shopping list all follow.
 - **Two devices, one plan.** Every plan has a version, so an old tab cannot overwrite newer changes.
 
-[docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) lists what happens in 30 awkward cases, and [docs/RESEARCH.md](docs/RESEARCH.md) the
+[docs/BEHAVIOUR.md](docs/BEHAVIOUR.md) lists what happens in 29 awkward cases, and [docs/RESEARCH.md](docs/RESEARCH.md) the
 sources behind the rules.
 
 ### Privacy and security
@@ -280,7 +280,7 @@ sources behind the rules.
 - **Encryption:** profile, plans, kitchen, prices and weights are encrypted with AES-256-GCM before they reach the database.
   Dish ratings are stored without encryption, under a random user id. Emails are stored only as a keyed hash.
 - **Your data is yours:** export it or delete the account from the settings page.
-- **What leaves your computer:** if you run it yourself, nothing, unless you set up a mail service for password resets or connect a chat model on another machine.
+- **What leaves your computer:** if you run it yourself, nothing, unless you connect a chat model on another machine.
 - **Logs** never hold health data, and errors never repeat the value you typed.
 
 ### Project layout
@@ -314,7 +314,7 @@ strangers should rely on it:
 - A dietitian or doctor must review `app/safety.py`.
 - The price estimates in `data/seed/ingredients.csv` need a real, permitted source.
 - Photo reading needs a test on many real Indian kitchens.
-- Password reset needs a mail service. Fill in the mail settings below.
+- There is no way back in after a forgotten password.
 - ICMR-NIN has to allow its tables in a product, and someone must check India's DPDP rules and the line to medical devices.
 - With more than one server process, sign-in limits have to move to a shared proxy. Behind any proxy, start uvicorn with
   `--proxy-headers`, or all visitors share one limit.
@@ -332,9 +332,6 @@ All are optional on your own computer. Set them in the environment.
 | `DATABASE_URL` | `sqlite:///data/diet.db` | Where data is kept. PostgreSQL is untested. |
 | `SOLVER_SECONDS` | `6` | Time for each planned week |
 | `SOLVER_WORKERS` | `6` | Threads for the solver |
-| `SITE_URL` | | Address of the page, used in reset links. Must be https in production. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | | Mail service for password resets |
-| `MAIL_OUTBOX` | | For testing: a folder that gets the emails as files |
 | `OLLAMA_MODEL` | Off | A local chat model for messages the patterns miss. It tested poorly. |
 
 <details>
@@ -347,7 +344,6 @@ same API is under `/api` and its docs are hidden.
 | Request | What it does |
 |:--|:--|
 | `POST /auth/register`, `/auth/login`, `/auth/logout` | Accounts |
-| `POST /auth/forgot`, `/auth/reset` | Password reset |
 | `GET /profile`, `PUT /profile` | Body, health, diet, allergies, taste and household |
 | `GET /targets` | Nutrition targets and what the safety rules decided |
 | `GET /pantry`, `PUT /pantry`, `POST /pantry/photo` | What is at home, and guesses from a photo |
@@ -414,8 +410,8 @@ uv run python -m app.prices prices.csv
 | Work on the page with test data | `npm --prefix web run demo` |
 | Work on the page with your own server | `npm --prefix web run dev` |
 
-There are 245 server tests and 31 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
-messages, encryption, undo, password resets and plans for randomly made people, each checked rule by rule. The page tests fail if
+There are 233 server tests and 31 page tests. They cover the safety rules, allergens, planning under many limits, clashes, chat
+messages, encryption, undo and plans for randomly made people, each checked rule by rule. The page tests fail if
 a dish or ingredient has no drawing. GitHub runs them on every push, except the one that
 needs the downloaded photo model.
 

@@ -5,7 +5,7 @@ export SOLVER_WORKERS=2
 t=$(mktemp -d); pids=(); names=()
 go() { .venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W ignore "${@:2}" >"$t/$1" 2>&1 & pids+=($!); names+=("$1"); }
 go rules tests/test_data.py tests/test_safety.py tests/test_chat.py
-go photo_reset tests/test_vision.py tests/test_reset.py
+go photo tests/test_vision.py
 go planner1 tests/test_planner.py -k "week or strict or locks or crash or unknown or final or chilli"
 go planner2 tests/test_planner.py -k "not (week or strict or locks or crash or unknown or final or chilli)"
 go api tests/test_api.py

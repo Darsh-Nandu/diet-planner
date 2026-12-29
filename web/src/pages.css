@@ -219,7 +219,7 @@ a.name { text-decoration: none; }
 .places { max-width: 940px; border-top: 1px solid var(--line); } .places a { display: grid; grid-template-columns: 24px 158px minmax(0, 1fr); align-items: center; gap: 4px 28px; min-height: 58px; padding: 8px 0 6px; border-bottom: 1px solid var(--line); text-decoration: none; } .places a:hover { background: var(--raised); } .places b { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 #meal-panel { scroll-margin-top: 66px; }
 .setup .lead + .hint { margin-top: 8px; }
-.forgot a { display: inline-block; padding: 8px 0 10px; } .forgot { margin-top: -8px; } .address { color: var(--ink); overflow-wrap: anywhere; } .join h1:focus { outline: 0; } .join a.btn { text-decoration: none; }
+.join h1:focus { outline: 0; } .join a.btn { text-decoration: none; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; } .idle figure { display: grid; justify-items: center; gap: 8px; font-weight: 600; }
 .ask > div { flex: 1; min-width: 0; display: grid; } .ask > div input { width: 100%; height: 60px; padding: 3px 8px 0 20px; } .ask .btn { align-self: stretch; height: auto; }
 .tools .tool { min-height: 62px; padding-inline: 18px; } .tools .tool small { display: block; margin: 0; line-height: 1.2; font-size: 14.5px; white-space: nowrap; }

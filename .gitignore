@@ -11,4 +11,3 @@ data/vision/
 data/models/taste_foodcom.npz
 data/models/*.log
 kitchen-photos/
-outbox/
